@@ -2623,18 +2623,19 @@ async function sendHardwareCommand(cmd, val) {
     }
   }
 
-  // Also send to Python backend
+  // Also send command to cloud REST API Gateway & local backend
   try {
-    const res = await fetch("/api/prototype/command", {
+    fetch("/api/telemetry", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ command: cmd, value: val })
-    });
-    const resJson = await res.json();
-    logSerial("info", `[ACK BACKEND] ${cmd} diterima`);
-  } catch (e) {
-    // Backend may be offline if user runs pure frontend
-  }
+      body: JSON.stringify({
+        fan_pwm: cmd === "SET_FAN_PWM" ? parseInt(val) : undefined,
+        contactor: cmd === "SET_CONTACTOR" ? String(val) : undefined,
+        current_limit: cmd === "SET_CURRENT_LIMIT" ? parseFloat(val) : undefined,
+        estop: cmd === "TRIGGER_ESTOP" ? true : (cmd === "RESET_ESTOP" ? false : undefined)
+      })
+    }).catch(() => {});
+  } catch (e) {}
 
   // Update local state directly
   if (cmd === "SET_CONTACTOR") {
@@ -2725,17 +2726,29 @@ async function checkBackendHealth() {
 
 async function checkBackendPrototypeStatus() {
   try {
-    const res = await fetch("/api/prototype/status");
+    const res = await fetch("/api/telemetry");
     if (!res.ok) return;
     const json = await res.json();
-    if (json.connected !== undefined && !state.serialPort) {
-      state.hardwareConnected = json.connected;
-      state.hardwareSource = json.source || "simulated";
-      if (json.contactor) state.contactorClosed = (json.contactor === "CLOSED");
-      if (json.cooling_fan_pwm) state.coolingFanPwm = json.cooling_fan_pwm;
-      if (json.current_limit) state.currentLimit = json.current_limit;
-      if (json.estop !== undefined) state.estopActive = json.estop;
+    if (json.telemetry && json.telemetry.source && json.telemetry.source !== "default" && !state.serialPort) {
+      const t = json.telemetry;
+      if (t.voltage !== undefined) state.voltage = Number(t.voltage);
+      if (t.current !== undefined) state.current = Number(t.current);
+      if (t.temperature !== undefined) state.temp = Number(t.temperature);
+      if (t.soc !== undefined) state.soc = Number(t.soc);
+      if (t.soh !== undefined) state.soh = Number(t.soh);
+      if (t.contactor !== undefined) state.contactorClosed = (t.contactor === "CLOSED");
+      if (t.cooling_fan_pwm !== undefined) state.coolingFanPwm = Number(t.cooling_fan_pwm);
+      if (t.current_limit !== undefined) state.currentLimit = Number(t.current_limit);
+      if (t.estop !== undefined) state.estopActive = Boolean(t.estop);
+      if (Array.isArray(t.cells) && t.cells.length === 16) {
+        t.cells.forEach((v, idx) => {
+          if (state.cells[idx]) state.cells[idx].voltage = Number(v);
+        });
+      }
+      state.hardwareConnected = true;
+      state.hardwareSource = t.source || "arduino_rest";
       updatePrototypeStatusUI();
+      updateUI();
     }
   } catch (e) {
     // Ignore fetch errors during periodic check
