@@ -609,21 +609,26 @@ function init16Cells() {
 }
 
 function updateCellMatrix() {
-  const cellNominal = (state.voltage / 96); // ~3.65V per cell in standard 96S EV pack
+  const cellNominal = (state.voltage >= 100) ? (state.voltage / 96) : (state.voltage / 4);
   let maxV = -999;
   let minV = 999;
   let activeBalCount = 0;
 
-  state.cells.forEach((cell, idx) => {
-    const noise = state.noiseEnabled ? (Math.random() * 0.012 - 0.006) : (Math.random() * 0.004 - 0.002);
-    cell.voltage = parseFloat((cellNominal + (Math.sin(idx + state.ticks * 0.2) * 0.008) + noise).toFixed(3));
-    cell.temp = parseFloat((state.temp + ((idx % 5) - 2) * 0.3).toFixed(1));
+  // Only generate synthetic mock voltages if hardware is not connected
+  if (!state.hardwareConnected) {
+    state.cells.forEach((cell, idx) => {
+      const noise = state.noiseEnabled ? (Math.random() * 0.012 - 0.006) : (Math.random() * 0.004 - 0.002);
+      cell.voltage = parseFloat((cellNominal + (Math.sin(idx + state.ticks * 0.2) * 0.008) + noise).toFixed(3));
+      cell.temp = parseFloat((state.temp + ((idx % 5) - 2) * 0.3).toFixed(1));
+    });
+  }
 
+  state.cells.forEach((cell) => {
     if (cell.voltage > maxV) maxV = cell.voltage;
     if (cell.voltage < minV) minV = cell.voltage;
   });
 
-  const deltaMv = Math.round((maxV - minV) * 1000);
+  const deltaMv = Math.max(0, Math.round((maxV - minV) * 1000));
 
   // Active Balancing Trigger: if cell is higher than min by 14mV, mark as balancing
   state.cells.forEach(cell => {
@@ -635,7 +640,7 @@ function updateCellMatrix() {
   safeSetText("pack-delta-volt", `${deltaMv} mV`);
   safeSetText("pack-active-bal", `${activeBalCount} Sel`);
 
-  const kw = ((state.voltage * state.current) / 1000).toFixed(1);
+  const kw = ((state.voltage * Math.abs(state.current)) / 1000).toFixed(2);
   safeSetText("pack-kw-val", `${kw} kW`);
 
   renderCellMatrix();
@@ -1012,7 +1017,16 @@ function executeSimulationTick() {
     state.ticks++;
     safeSetText("stream-ticks", `#${state.ticks}`);
 
-    // Mode Automatic Transition
+    // If real hardware (Arduino / ESP32) is connected, DO NOT overwrite with synthetic dummy math!
+    if (state.hardwareConnected) {
+      updateCellMatrix();
+      updateEnergyFlowUI();
+      streamCANBusFrame();
+      updateUI();
+      return;
+    }
+
+    // Mode Automatic Transition (Synthetic mode only)
     if (state.soc <= 15) {
       state.mode = 'charge';
     } else if (state.soc >= 92) {
@@ -1300,7 +1314,16 @@ function updateUI() {
     safeSetText("kpi-soc", state.soc.toFixed(1));
     safeSetText("kpi-dod", state.dod.toFixed(1));
     safeSetText("kpi-soh", state.soh.toFixed(1));
-    safeSetText("kpi-mode", state.current > 0 ? "Charging Mode" : (state.current < 0 ? "Discharging Mode" : "Idle Siaga"));
+    safeSetText("kpi-mode", Math.abs(state.current) < 0.05 ? "Idle Siaga" : (state.current > 0 ? "Charging Mode" : "Discharging Mode"));
+
+    safeSetText("hero-stat-voltage", `${state.voltage.toFixed(1)} V`);
+    if (state.voltage < 50) {
+      safeSetText("hero-stat-label", "Tegangan Baterai 4S (Live Hardware)");
+      safeSetText("kpi-voltage-status", state.hardwareConnected ? "Real-Time Arduino 4S" : "Status Normal Bus");
+    } else {
+      safeSetText("hero-stat-label", "Tegangan Pack Bus (Live Telemetry)");
+      safeSetText("kpi-voltage-status", state.hardwareConnected ? "Real-Time Hardware Live" : "Status Normal Bus");
+    }
 
     // Form Sliders Values
     safeSetText("val-voltage", state.voltage.toFixed(1));
@@ -1311,7 +1334,20 @@ function updateUI() {
     safeSetText("val-soh", state.soh.toFixed(1));
     safeSetText("val-cycles", state.cycles);
 
-    const sliderVolt = document.getElementById("slider-voltage"); if (sliderVolt && document.activeElement !== sliderVolt) sliderVolt.value = state.voltage;
+    const sliderVolt = document.getElementById("slider-voltage");
+    const metaVolt = document.getElementById("meta-slider-voltage");
+    if (sliderVolt && document.activeElement !== sliderVolt) {
+      if (state.voltage < 50) {
+        sliderVolt.min = "0";
+        sliderVolt.max = "30";
+        if (metaVolt) metaVolt.innerHTML = "<span>Min: 0 V</span><span>Nominal 4S: 14.8 V</span><span>Max: 30 V</span>";
+      } else {
+        sliderVolt.min = "280";
+        sliderVolt.max = "430";
+        if (metaVolt) metaVolt.innerHTML = "<span>Min: 280 V</span><span>Nominal: 350 V</span><span>Max: 430 V</span>";
+      }
+      sliderVolt.value = state.voltage;
+    }
     const sliderCurr = document.getElementById("slider-current"); if (sliderCurr && document.activeElement !== sliderCurr) sliderCurr.value = state.current;
     const sliderTemp = document.getElementById("slider-temp"); if (sliderTemp && document.activeElement !== sliderTemp) sliderTemp.value = state.temp;
     const sliderSoc = document.getElementById("slider-soc"); if (sliderSoc && document.activeElement !== sliderSoc) sliderSoc.value = state.soc;
@@ -2435,8 +2471,9 @@ function toggleTourPlayback() {
 function initPrototypeHub() {
   updatePrototypeStatusUI();
   
-  // Periodically check hardware status from backend
-  setInterval(checkBackendPrototypeStatus, 2500);
+  // Immediately poll backend status and repeat every 1000ms for live dynamic updates
+  checkBackendPrototypeStatus();
+  setInterval(checkBackendPrototypeStatus, 1000);
 }
 
 function updatePrototypeStatusUI() {
@@ -2568,15 +2605,30 @@ function handleSerialIncomingPacket(jsonStr) {
     if (data.voltage !== undefined) state.voltage = parseFloat(data.voltage);
     if (data.current !== undefined) state.current = parseFloat(data.current);
     if (data.temperature !== undefined) state.temp = parseFloat(data.temperature);
-    if (data.soc !== undefined) state.soc = parseFloat(data.soc);
+    if (data.soc !== undefined) {
+      state.soc = parseFloat(data.soc);
+      state.dod = parseFloat((100 - state.soc).toFixed(1));
+    }
     if (data.contactor !== undefined) state.contactorClosed = (data.contactor === "CLOSED");
-    if (data.cells && Array.isArray(data.cells)) {
+    if (data.fan_pwm !== undefined) state.coolingFanPwm = parseInt(data.fan_pwm);
+    if (data.estop !== undefined) state.estopActive = Boolean(data.estop);
+    if (data.cells && Array.isArray(data.cells) && data.cells.length > 0) {
       data.cells.forEach((v, idx) => {
         if (state.cells[idx]) state.cells[idx].voltage = parseFloat(v);
       });
+      if (data.cells.length < 16) {
+        const avgCell = parseFloat(data.cells[0] || (data.voltage / data.cells.length) || 3.65);
+        for (let i = data.cells.length; i < 16; i++) {
+          if (state.cells[i]) {
+            state.cells[i].voltage = parseFloat((avgCell + ((i % 4) * 0.002 - 0.003)).toFixed(3));
+          }
+        }
+      }
     }
 
     state.hardwareConnected = true;
+    state.hardwareSource = "web_serial";
+    updatePrototypeStatusUI();
     updateUI();
   } catch (e) {
     // Non-JSON line or string message
@@ -2724,6 +2776,8 @@ async function checkBackendHealth() {
   }
 }
 
+let lastSeenTelemetryTime = 0;
+
 async function checkBackendPrototypeStatus() {
   try {
     const res = await fetch("/api/telemetry");
@@ -2731,20 +2785,39 @@ async function checkBackendPrototypeStatus() {
     const json = await res.json();
     if (json.telemetry && json.telemetry.source && json.telemetry.source !== "default" && !state.serialPort) {
       const t = json.telemetry;
+      const isFresh = t.updated_at && (t.updated_at !== lastSeenTelemetryTime);
+      if (isFresh) {
+        lastSeenTelemetryTime = t.updated_at;
+      }
+
       if (t.voltage !== undefined) state.voltage = Number(t.voltage);
       if (t.current !== undefined) state.current = Number(t.current);
       if (t.temperature !== undefined) state.temp = Number(t.temperature);
-      if (t.soc !== undefined) state.soc = Number(t.soc);
+      if (t.soc !== undefined) {
+        state.soc = Number(t.soc);
+        state.dod = Number((100 - state.soc).toFixed(1));
+      }
       if (t.soh !== undefined) state.soh = Number(t.soh);
       if (t.contactor !== undefined) state.contactorClosed = (t.contactor === "CLOSED");
       if (t.cooling_fan_pwm !== undefined) state.coolingFanPwm = Number(t.cooling_fan_pwm);
       if (t.current_limit !== undefined) state.currentLimit = Number(t.current_limit);
       if (t.estop !== undefined) state.estopActive = Boolean(t.estop);
-      if (Array.isArray(t.cells) && t.cells.length === 16) {
+
+      // Support 4S, 8S, or 16S battery cells from Arduino
+      if (Array.isArray(t.cells) && t.cells.length > 0) {
         t.cells.forEach((v, idx) => {
           if (state.cells[idx]) state.cells[idx].voltage = Number(v);
         });
+        if (t.cells.length < 16) {
+          const avgCell = Number(t.cells[0] || (t.voltage / t.cells.length) || 3.65);
+          for (let i = t.cells.length; i < 16; i++) {
+            if (state.cells[i]) {
+              state.cells[i].voltage = Number((avgCell + ((i % 4) * 0.002 - 0.003)).toFixed(3));
+            }
+          }
+        }
       }
+
       state.hardwareConnected = true;
       state.hardwareSource = t.source || "arduino_rest";
       updatePrototypeStatusUI();

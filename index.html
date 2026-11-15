@@ -925,8 +925,8 @@
 
       <div class="hero-stats-cards">
         <div class="stat-card">
-          <span class="stat-num">350.0 V</span>
-          <span class="stat-lbl">Tegangan Pack Nominal (16S Submodul)</span>
+          <span class="stat-num" id="hero-stat-voltage">350.0 V</span>
+          <span class="stat-lbl" id="hero-stat-label">Tegangan Pack Nominal (16S Submodul)</span>
         </div>
         <div class="stat-card">
           <span class="stat-num">10,000+</span>
@@ -1264,7 +1264,7 @@
                   <span class="slider-val"><strong id="val-voltage">350.0</strong> V</span>
                 </div>
                 <input type="range" min="280" max="430" step="0.5" id="slider-voltage" class="pastel-slider">
-                <div class="slider-meta"><span>Min: 280 V</span><span>Nominal: 350 V</span><span>Max: 430 V</span></div>
+                <div class="slider-meta" id="meta-slider-voltage"><span>Min: 280 V</span><span>Nominal: 350 V</span><span>Max: 430 V</span></div>
               </div>
 
               <!-- 2. Current -->
@@ -2180,6 +2180,6 @@ DoD_pen     = max(0, Depth_of_Discharge - 80.0) * 0.00003
     </form>
   </aside>
 
-  <script src="app.js?v=3.8.0"></script>
+  <script src="app.js?v=3.9.0"></script>
 </body>
 </html>
