@@ -24,7 +24,7 @@ function snapshot(input) {
  return data;
 }
 async function generate(message) {
- const key=process.env.GEMINI_API_KEY;
+ const key=process.env.GEMINI_API_KEY?.trim() || process.env.GEMINI_API_KE?.trim();
  const model=process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
  if(!key){
   const {generateText,Output,jsonSchema}=await import('ai');
@@ -43,7 +43,10 @@ async function generate(message) {
  };
  const r=await fetch(url,{method:'POST',signal:AbortSignal.timeout(23000),
   headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
- if(!r.ok)throw Object.assign(Error('provider unavailable'),{statusCode:r.status});
+ if(!r.ok){
+  const issue=({400:'invalid_request',401:'authentication_failed',403:'access_denied',404:'model_unavailable',429:'rate_limit'})[r.status];
+  throw Object.assign(Error('provider unavailable'),{statusCode:r.status,issue});
+ }
  const result=await r.json();
  const raw=result.candidates?.[0]?.content?.parts?.at(-1)?.text;
  return JSON.parse(raw);
@@ -82,7 +85,7 @@ export default async function handler(req,res){
   return res.status(200).json({allowed,text:allowed?reply.answer.slice(0,2600):refusal,provider:'Gemini'});
  }catch(err){
   const diagnostic=[err.message,err.cause?.message,err.responseBody,err.cause?.responseBody].join(' ');
-  const reason=/verification.required/i.test(diagnostic)?'verification_required':'provider_unavailable';
+  const reason=err.issue || (/verification.required/i.test(diagnostic)?'verification_required':'provider_unavailable');
   console.warn('EcoBot',err.statusCode||503,reason);
   return res.status(200).json({...localHelp(prompt,telemetry,source),reason});
  }

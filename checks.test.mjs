@@ -37,3 +37,24 @@ test('provider failure is labelled, scoped and preserves valid zero readings',as
  assert.match(local.json.text,/0 %/);
  assert.equal((await post(agent,{prompt:'Jelaskan politik'})).json.allowed,false);
 });
+
+test('Gemini accepts production alias and prefers standard key',async t=>{
+ const previous=process.env.GEMINI_API_KEY;
+ const alias=process.env.GEMINI_API_KE;
+ t.after(()=>{
+  for(const [name,value] of [['GEMINI_API_KEY',previous],['GEMINI_API_KE',alias]]){
+   if(value===undefined)delete process.env[name];else process.env[name]=value;
+  }
+ });
+ delete process.env.GEMINI_API_KEY;
+ process.env.GEMINI_API_KE=' alias ';
+ const used=[];
+ t.mock.method(globalThis,'fetch',async (url,opts)=>{
+  used.push(opts.headers['x-goog-api-key']);
+  return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({allowed:true,answer:'Ecobat'})}]}}]});
+ });
+ await post(agent,{prompt:'Apa itu Ecobat?'});
+ process.env.GEMINI_API_KEY='standard';
+ await post(agent,{prompt:'Apa itu Ecobat?'});
+ assert.deepEqual(used,['alias','standard']);
+});
