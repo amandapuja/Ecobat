@@ -25,7 +25,11 @@ function snapshot(input) {
 }
 async function generate(message) {
  const key=process.env.GEMINI_API_KEY;
- const gateway=process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
+ let gateway=process.env.AI_GATEWAY_API_KEY;
+ if(!key&&!gateway){
+  const {getVercelOidcToken}=await import('@vercel/oidc');
+  gateway=await getVercelOidcToken().catch(()=>null);
+ }
  if (!key && !gateway) throw Error('configuration');
  const model=process.env.GEMINI_MODEL || 'gemini-3.5-flash';
  const url=key ? 'https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent' : 'https://ai-gateway.vercel.sh/v1/chat/completions';
@@ -59,6 +63,7 @@ export default async function handler(req,res){
   return res.status(200).json({allowed,text:allowed?reply.answer.slice(0,2600):refusal,provider:'Gemini'});
  }catch(err){
   console.warn('EcoBot',/^provider \d+$/.test(err.message)?err.message:'unavailable');
-  return res.status(503).json({error:'Gemini belum bisa dihubungi. Silakan coba lagi nanti.'});
+  const reason=/^provider (400|401|402|403|404|429)$/.test(err.message)?err.message:err.message==='configuration'?'configuration':'unavailable';
+  return res.status(503).json({reason,error:'Gemini belum bisa dihubungi. Silakan coba lagi nanti.'});
  }
 }
