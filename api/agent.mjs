@@ -25,7 +25,7 @@ function snapshot(input) {
 }
 async function generate(message) {
  const key=process.env.GEMINI_API_KEY;
- const model=process.env.GEMINI_MODEL || 'gemini-3.5-flash';
+ const model=process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
  if(!key){
   const {generateText,Output,jsonSchema}=await import('ai');
   const result=await generateText({
@@ -62,7 +62,8 @@ export default async function handler(req,res){
   const allowed=reply?.allowed===true && typeof reply.answer==='string' && !!reply.answer.trim();
   return res.status(200).json({allowed,text:allowed?reply.answer.slice(0,2600):refusal,provider:'Gemini'});
  }catch(err){
-  const reason=['credits','payment','billing','quota','permission','authentication','model','configuration','rate limit','terms','enable','access','forbidden','unauthorized','verification','not supported','invalid','schema'].filter(s=>String(err.message).toLowerCase().includes(s));
+  const detail=[err.message,err.cause?.message,err.responseBody,err.cause?.responseBody,err.name].join(' ').toLowerCase();
+  const reason=['free','tier','eligible','team','denied','project','dashboard','subscription','setup','disabled','key','account','onboard','block','plan','use','balance','required','auth','support','oidc','token','country','region','limit','credits','payment','billing','quota','permission','authentication','model','configuration','rate limit','terms','enable','access','forbidden','unauthorized','verification','not supported','invalid','schema'].filter(s=>detail.includes(s));
   const code=Number(err.statusCode)||503;
   console.warn('EcoBot',err.name,code,reason);
   return res.status(503).json({code,reason,error:'Gemini belum bisa dihubungi. Silakan coba lagi nanti.'});

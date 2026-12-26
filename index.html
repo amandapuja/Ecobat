@@ -1462,8 +1462,8 @@ DoD_pen     = max(0, Depth_of_Discharge - 80.0) * 0.00003
             </div>
 
             <div class="slider-box">
-              <h4 style="font-size:0.84rem; margin-bottom:6px;">Info Rilis ECOBAT Enterprise:</h4>
-              <p style="font-size:0.8rem; color:var(--text-muted);"><strong>Versi:</strong> v3.0 Enterprise Real-time Pastel Release</p>
+              <h4 style="font-size:0.84rem; margin-bottom:6px;">Tentang aplikasi</h4>
+              <p style="font-size:0.8rem; color:var(--text-muted);"><strong>Versi:</strong> 4.0</p>
               <p style="font-size:0.8rem; color:var(--text-muted);"><strong>Dukungan Platform:</strong> Desktop, Tablet, Smartphone (iOS & Android)</p>
               <p style="font-size:0.8rem; color:var(--text-muted);"><strong>Backend Engine:</strong> Python Server-Sent Events (SSE), Scikit-Learn MLP / TensorFlow LSTM, DQN Solver</p>
             </div>
@@ -1478,56 +1478,7 @@ DoD_pen     = max(0, Depth_of_Discharge - 80.0) * 0.00003
   <!-- =========================================================
        CORPORATE FOOTER
        ========================================================= -->
-  <footer class="corporate-footer">
-    <div class="footer-inner">
-      <div class="footer-col">
-        <div class="footer-brand">
-          <div class="brand-logo-icon brand-logo-img-wrap" style="width:36px; height:36px;">
-            <img src="assets/ecobat-icon-new.png" alt="ECOBAT Icon" class="brand-logo-img">
-          </div>
-          <h3>ecobat Technologies</h3>
-        </div>
-        <p class="footer-text">Sustainable Power Solutions — Solusi Cerdas AI BMS Enterprise untuk Kendaraan Listrik dan Energy Storage System Modern.</p>
-        <div class="footer-badges">
-          <span class="badge-tag btn-pastel-mint">Prototipe BMS</span>
-          <span class="badge-tag btn-pastel-cyan">CAN-Bus 2.0B</span>
-        </div>
-      </div>
-
-      <div class="footer-col">
-        <h4>Navigasi</h4>
-        <ul class="footer-links">
-          <li><a href="#" onclick="activateNavSection('nav-dashboard')">Dashboard Telemetri & Sel</a></li>
-          <li><a href="#" onclick="activateNavSection('nav-analytics')">AI Analytics & DQN</a></li>
-          <li><a href="#" onclick="activateNavSection('nav-charts')">Grafik Analitik</a></li>
-          <li><a href="#" onclick="activateNavSection('nav-research')">Riset & Metodologi</a></li>
-        </ul>
-      </div>
-
-      <div class="footer-col">
-        <h4>Teknologi AI</h4>
-        <ul class="footer-links">
-          <li><span>LSTM Time-Series Predictor</span></li>
-          <li><span>DQN Reinforcement Learning</span></li>
-          <li><span>Exponential Moving Average (EMA)</span></li>
-          <li><span>Remaining Useful Life (RUL)</span></li>
-        </ul>
-      </div>
-
-      <div class="footer-col">
-        <h4>Kontak & Status</h4>
-        <ul class="footer-links">
-          <li><span>Email: support@ecobat-bms.ai</span></li>
-          <li><span>Pusat Riset: EV Technology Innovation Hub</span></li>
-          <li><span>Telemetri: Real-Time Stream Online</span></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="footer-bottom">
-      <p>© 2026 ECOBAT Technologies Ltd. Seluruh hak cipta dilindungi. Smart AI Battery Management System.</p>
-    </div>
-  </footer>
+  <footer class="signature shell"><b>Ecobat © 2026</b><button onclick="logoutUser()">← Beranda</button></footer>
 
       </div> <!-- end .dashboard-main-content -->
     </div> <!-- end .dashboard-layout-wrapper -->
@@ -1544,7 +1495,7 @@ DoD_pen     = max(0, Depth_of_Discharge - 80.0) * 0.00003
     <div class="ai-copilot-header">
       <div class="ai-copilot-brand">
         <div class="ai-copilot-avatar">
-          <img src="assets/ecobat-mascot.jpg" alt="EcoBot Mascot" style="width:28px; height:28px; object-fit:cover; border-radius:8px;">
+          <img src="assets/ecobat-icon-tight.png" alt="" style="width:28px; height:28px; object-fit:contain; border-radius:8px;">
         </div>
         <div>
           <h3>EcoBot</h3>
@@ -1557,7 +1508,7 @@ DoD_pen     = max(0, Depth_of_Discharge - 80.0) * 0.00003
       </div>
     </div>
 
-    <div class="ai-copilot-quick-prompts"><button class="ai-prompt-chip" onclick="sendAiCopilotPrompt(this.textContent)">Apa itu Ecobat?</button><button class="ai-prompt-chip" onclick="sendAiCopilotPrompt(this.textContent)">Berapa suhu baterai?</button><button class="ai-prompt-chip" onclick="sendAiCopilotPrompt(this.textContent)">Bagaimana cara membaca SoH?</button><button class="ai-prompt-chip" onclick="sendAiCopilotPrompt(this.textContent)">Cara membuka riwayat data?</button></div>
+    <div class="ai-copilot-quick-prompts"><button class="ai-prompt-chip" onclick="sendAiCopilotPrompt(this.textContent)">Apa itu Ecobat?</button><button class="ai-prompt-chip" onclick="sendAiCopilotPrompt(this.textContent)">Berapa sisa daya baterai?</button><button class="ai-prompt-chip" onclick="sendAiCopilotPrompt(this.textContent)">Bagaimana cara membaca SoH?</button><button class="ai-prompt-chip" onclick="sendAiCopilotPrompt(this.textContent)">Cara membuka riwayat data?</button></div>
 <div class="ai-copilot-messages" id="ai-copilot-messages" aria-live="polite"></div>
 <form class="ai-copilot-input-bar" onsubmit="handleAiCopilotSubmit(event)">
       <input

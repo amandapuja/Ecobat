@@ -131,3 +131,11 @@ html[data-theme=light] #view-landing{background:#ecf2ee}
  #view-dashboard .header-right .icon-btn{display:inline-flex!important}
  #view-dashboard .header-left-group{gap:5px!important}
 }
+
+[data-theme=dark] .module{mask-image:none;margin:0 0 0 2%;padding:0;border-radius:20px;overflow:hidden;background:#e7eee9}
+[data-theme=dark] .module>img{mask-image:none;filter:none;scale:1}
+[data-theme=dark] .module figcaption{position:relative;bottom:auto;right:auto;justify-content:flex-end;padding:8px 16px;color:#173a30;background:#e7eee9}
+[data-theme=dark] .module figcaption span{color:#146644}
+@media(max-width:900px){[data-theme=dark] .module{width:100%;margin:32px 0 0}}
+@media(max-width:600px){.mast-tools .theme-switch{display:grid}.mast-tools{gap:9px}.mast .enter{padding:10px 12px}.mast .word{gap:5px}}
+@media(max-width:359px){.mast .enter span{display:none}.mast .word{font-size:20px}}
