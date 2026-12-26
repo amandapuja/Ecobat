@@ -544,14 +544,15 @@ document.addEventListener("DOMContentLoaded", () => {
     initMobileDrawer();
     init16Cells();
     seedInitialHistory();
-    initCharts();
+    if(window.Chart) initCharts();
     bindEvents();
     initUptimeClock();
     initBatteryVisualizer();
     initStoryTour();
     initPrototypeHub();
     startSimulationLoop();
-    attemptBackendConnection();
+    if (location.hostname==='localhost'||location.hostname==='127.0.0.1') attemptBackendConnection();
+    else safeSetText('backend-engine-label','Telemetri');
     updateUI();
     console.log("✅ ECOBAT AI BMS Real-time Engine Live & Active!");
   } catch (err) {
@@ -587,7 +588,7 @@ function setTheme(theme) {
 
   // Update Chart Colors for the Theme
   setTimeout(() => {
-    updateChartsTheme();
+    if(window.Chart) updateChartsTheme();
   }, 100);
 }
 
@@ -828,6 +829,7 @@ function seedInitialHistory() {
     };
     state.history.push(record);
     state.logs.push(record);
+    if(state.logs.length>10000)state.logs.shift();
     state.rewardHistory.push(record.reward);
   }
 
@@ -1455,6 +1457,7 @@ function updateUI() {
 
     state.history.push(record);
     state.logs.push(record);
+    if(state.logs.length>10000)state.logs.shift();
     state.rewardHistory.push(dqnResult.totalReward);
 
     if (state.history.length > CONFIG.n_steps_history) {
@@ -1791,7 +1794,7 @@ function attemptBackendConnection() {
     .catch(() => {
       // Standalone mode is completely fine
       state.backendConnected = false;
-      if (badgeLabel) badgeLabel.innerText = "Mesin Real-Time Client Aktif";
+      if (badgeLabel) badgeLabel.innerText = "Simulasi lokal";
     });
 }
 
@@ -2471,9 +2474,10 @@ function toggleTourPlayback() {
 function initPrototypeHub() {
   updatePrototypeStatusUI();
   
-  // Immediately poll backend status and repeat every 1000ms for live dynamic updates
-  checkBackendPrototypeStatus();
-  setInterval(checkBackendPrototypeStatus, 1000);
+  // Poll only while the dashboard is visible.
+  setInterval(()=>{
+    if(!document.hidden && document.querySelector('#view-dashboard.active-view'))checkBackendPrototypeStatus();
+  },3000);
 }
 
 function updatePrototypeStatusUI() {
@@ -2659,6 +2663,10 @@ async function disconnectWebSerial() {
 
 // 2. Dispatching Hardware Commands
 async function sendHardwareCommand(cmd, val) {
+  if(state.hardwareConnected && !state.serialPort && state.hardwareSource!=='virtual_sim' && !state.backendConnected){
+    logSerial('alert','Telemetri Wi-Fi hanya dapat dibaca. Gunakan USB lokal untuk kontrol.');
+    return;
+  }
   logSerial("tx", `[KIRIM] Command: ${cmd} -> ${val}`);
   playTone(880, 'sine', 0.08, 0.03);
 
@@ -2675,8 +2683,8 @@ async function sendHardwareCommand(cmd, val) {
     }
   }
 
-  // Also send command to cloud REST API Gateway & local backend
-  try {
+  // Never send commands from the public demo to the shared device API.
+  if (state.backendConnected && !state.serialPort) try {
     fetch("/api/telemetry", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -2780,11 +2788,21 @@ let lastSeenTelemetryTime = 0;
 
 async function checkBackendPrototypeStatus() {
   try {
-    const res = await fetch("/api/telemetry");
+    const res = await fetch("/api/telemetry",{cache:"no-store"});
     if (!res.ok) return;
     const json = await res.json();
+    if(state.serialPort || state.hardwareSource==='virtual_sim')return;
+    if (!state.serialPort && state.hardwareConnected && state.hardwareSource!=='virtual_sim' && (!json.telemetry || json.telemetry.source==='default')) {
+      state.hardwareConnected=false;state.hardwareSource="simulated";updatePrototypeStatusUI();
+    }
     if (json.telemetry && json.telemetry.source && json.telemetry.source !== "default" && !state.serialPort) {
       const t = json.telemetry;
+      if (!Number.isFinite(t.updated_at) || json.server_time - t.updated_at > 15000) {
+        if (state.hardwareConnected && state.hardwareSource === t.source) {
+          state.hardwareConnected=false; state.hardwareSource="simulated"; updatePrototypeStatusUI();
+        }
+        return;
+      }
       const isFresh = t.updated_at && (t.updated_at !== lastSeenTelemetryTime);
       if (isFresh) {
         lastSeenTelemetryTime = t.updated_at;
@@ -2935,382 +2953,41 @@ function appendAiCopilotMessage(role, htmlContent, metaLabel, toolCalls = []) {
   return bubble;
 }
 
-function clearAiCopilotChat() {
-  const container = document.getElementById("ai-copilot-messages");
-  if (!container) return;
-  container.innerHTML = `
-    <div class="ai-msg-bubble assistant">
-      <div class="ai-msg-meta">🤖 ECOBAT ToolLoopAgent • Siaga</div>
-      <div class="ai-msg-text">
-        Percakapan telah dibersihkan. Silakan ajukan pertanyaan seputar telemetri baterai 350V, modul 16S, model LSTM &amp; DQN, atau berikan perintah aktuator sistem.
-      </div>
-    </div>
-  `;
+let previousQuestion='', pendingChat;
+function clearAiCopilotChat(){
+ pendingChat?.abort();
+ previousQuestion='';
+ document.getElementById('ai-copilot-messages').replaceChildren();
+ appendAiCopilotMessage('assistant','Halo! Saya bisa menjelaskan fitur Ecobat dan membaca data baterai di layar ini. Pertanyaan dan angka telemetri dikirim ke Gemini. Jangan sertakan data pribadi.','EcoBot');
 }
-
-function applyAgentUiActions(uiActions = []) {
-  if (!Array.isArray(uiActions)) return;
-  uiActions.forEach(act => {
-    if (!act || !act.actuator) return;
-    if (act.actuator === "FAN_PWM") {
-      const pwm = parseInt(act.value, 10) || 60;
-      const slider = document.getElementById("slider-hw-fan");
-      if (slider) slider.value = pwm;
-      if (typeof updateFanPWM === "function") updateFanPWM(pwm);
-    } else if (act.actuator === "CURRENT_LIMIT") {
-      const lim = parseFloat(act.value) || 90;
-      const slider = document.getElementById("slider-hw-limit");
-      if (slider) slider.value = lim;
-      if (typeof updateCurrentLimit === "function") updateCurrentLimit(lim);
-    } else if (act.actuator === "BALANCER_MODE") {
-      if (typeof sendHardwareCommand === "function") sendHardwareCommand("SET_BALANCER", act.value);
-    } else if (act.actuator === "CONTACTOR") {
-      if (typeof sendHardwareCommand === "function") sendHardwareCommand("SET_CONTACTOR", act.value);
-    } else if (act.actuator === "PRESET") {
-      if (typeof setPreset === "function") setPreset(String(act.value).toLowerCase());
-    } else if (act.actuator === "ESTOP") {
-      if (typeof triggerHardwareEstop === "function") triggerHardwareEstop();
-    } else if (act.actuator === "NAVIGATE") {
-      if (typeof activateNavSection === "function") activateNavSection(act.value);
-    }
-  });
+async function sendAiCopilotPrompt(promptText){
+ const prompt=String(promptText||'').trim();
+ if(!prompt || pendingChat)return;
+ const controller=pendingChat=new AbortController();
+ const buttons=document.querySelectorAll('.ai-prompt-chip,#ai-copilot-send-btn,#ai-copilot-input');
+ buttons.forEach(b=>b.disabled=true);
+ appendAiCopilotMessage('user',formatAgentMarkdown(prompt));
+ const loading=appendAiCopilotMessage('assistant','Membaca pertanyaan…','EcoBot');
+ const home=document.querySelector('#view-landing').classList.contains('active-view');
+ const source=home?'landing':state.hardwareConnected && ['web_serial','verified_wifi'].includes(state.hardwareSource)?'device':'simulation';
+ const telemetry=home?{voltage:landingSim.voltage,current:landingSim.current,soc:landingSim.soc}:{
+  voltage:state.voltage,current:state.current,temperature:state.temp,soc:state.soc,soh:state.soh,cycles:state.cycles,
+  cooling_fan_pwm:state.coolingFanPwm,current_limit:state.currentLimit,cells:state.cells.map(c=>c.voltage)
+ };
+ const timer=setTimeout(()=>controller.abort('timeout'),28000);
+ try{
+  const r=await fetch('/api/agent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,source,telemetry,previous:previousQuestion}),signal:controller.signal});
+  const result=await r.json();
+  if(controller.signal.aborted)return;
+  if(r.ok && result.allowed)previousQuestion=prompt;
+  appendAiCopilotMessage('assistant',formatAgentMarkdown(result.text||result.error||'Jawaban tidak tersedia.'),r.ok?'EcoBot · Gemini':'EcoBot');
+ }catch{
+  if(!controller.signal.aborted||controller.signal.reason==='timeout')appendAiCopilotMessage('assistant','Koneksi terputus. Coba kirim ulang pertanyaan.','EcoBot');
+ }finally{
+  clearTimeout(timer);loading?.remove();pendingChat=null;buttons.forEach(b=>b.disabled=false);
+ }
 }
-
-function generateInstantAgentResponse(promptText, telemetrySnapshot = {}) {
-  const q = String(promptText || '').toLowerCase().trim();
-  const v = Number(telemetrySnapshot.voltage ?? state.voltage ?? 350.0);
-  const cur = Number(telemetrySnapshot.current ?? state.current ?? -45.0);
-  const t = Number(telemetrySnapshot.temperature ?? state.temp ?? 29.5);
-  const soc = Number(telemetrySnapshot.soc ?? state.soc ?? 64.0);
-  const soh = Number(telemetrySnapshot.soh ?? state.soh ?? 98.0);
-  const cycles = Number(telemetrySnapshot.cycles ?? state.cycles ?? 210);
-
-  let cellVolts = [];
-  if (Array.isArray(telemetrySnapshot.cells) && telemetrySnapshot.cells.length > 0) {
-    cellVolts = telemetrySnapshot.cells.map(c => typeof c === 'object' && c ? Number(c.voltage || 3.65) : Number(c || 3.65));
-  } else if (Array.isArray(state.cells) && state.cells.length > 0) {
-    cellVolts = state.cells.map(c => typeof c === 'object' && c ? Number(c.voltage || 3.65) : Number(c || 3.65));
-  } else {
-    cellVolts = Array.from({ length: 16 }, () => 3.65);
-  }
-
-  const minCell = Math.min(...cellVolts);
-  const maxCell = Math.max(...cellVolts);
-  const minIdx = Math.max(1, cellVolts.indexOf(minCell) + 1);
-  const maxIdx = Math.max(1, cellVolts.indexOf(maxCell) + 1);
-  const deltaMv = Math.round((maxCell - minCell) * 1000);
-  const powerKw = Number(((v * cur) / 1000).toFixed(2));
-  const cRate = Number((Math.abs(cur) / 120.0).toFixed(2));
-  const rulCycles = Math.max(0, Math.round(((soh - 80.0) / 20.0) * 10000));
-  const safetyStatus = (t < 50 && v >= 280 && v <= 425) ? "ASIL-D COMPLIANT" : "PROTECTION TRIP ARMED";
-
-  const toolCalls = [];
-  const uiActions = [];
-  let responseText = "";
-
-  // 1. Lossless Active Balancing & Arsitektur
-  if (q.includes("active balancing") || q.includes("balancing") || q.includes("penyeimbang") || q.includes("balancer")) {
-    responseText = `⚡ **Arsitektur Lossless Active Balancing 16S ECOBAT**\n\n` +
-      `Sistem kami menerapkan topologi induktif dua arah (*bidirectional inductive active balancing*) untuk pack 350V:\n\n` +
-      `1. **Efisiensi Energi >94%**: Memindahkan muatan dari sel bertegangan tertinggi langsung ke sel terendah tanpa resistor disipasi panas bleeder.\n` +
-      `2. **Arus Penyeimbang Adaptif**: Arus balancing hingga **2.5A** diaktifkan otomatis ketika deviasi sel ΔV melampaui ambang batas 15 mV.\n` +
-      `3. **Dukungan Algoritma AI**: Penyeimbangan dikombinasikan dengan estimasi internal resistance (R_int) dan prediksi kurva OCV untuk memitigasi degradasi sel dini.`;
-  }
-  // 2. Kipas PWM / Pendingin Termal (Bisa pertanyaan atau perintah)
-  else if (q.includes("kipas") || q.includes("fan") || q.includes("pwm")) {
-    const isCommand = q.includes("set") || q.includes("ubah") || q.includes("naik") || q.includes("turun") || q.includes("ganti") || q.includes("atur") || q.includes("maks") || q.includes("100") || q.includes("full") || q.includes("%");
-    if (isCommand) {
-      let targetFan = "85";
-      if (q.includes("100") || q.includes("maks") || q.includes("penuh") || q.includes("full")) targetFan = "100";
-      else if (q.includes("turun") || q.includes("rendah") || q.includes("pelan") || q.includes("30")) targetFan = "30";
-      else {
-        const matchPwm = q.match(/\b([1-9][0-9]?|100)\s*%?\b/);
-        if (matchPwm && parseInt(matchPwm[1], 10) >= 10 && parseInt(matchPwm[1], 10) <= 100) targetFan = String(matchPwm[1]);
-        else targetFan = t > 36 ? "90" : t > 30 ? "65" : "40";
-      }
-      uiActions.push({ actuator: "FAN_PWM", value: targetFan, reason: `Kecepatan kipas diatur ke ${targetFan}%` });
-      toolCalls.push({ toolName: "controlBmsHardwareActuator", args: { actuator: "FAN_PWM", value: targetFan }, result: { status: "EXECUTED", appliedValue: `${targetFan}% PWM` } });
-      responseText = `❄️ **Kecepatan Kipas PWM Berhasil Diubah**\n\n` +
-        `- Kecepatan Kipas Baru: **${targetFan}% PWM** (sebelumnya ${state.coolingFanPwm || 35}%).\n` +
-        `- Suhu Sel Saat Ini: **${t.toFixed(1)} °C** (${t < 35 ? 'Kondisi Aman' : 'Perlu pendinginan'}).\n` +
-        `- Kontrol aktuator pada slider hardware dashboard telah disinkronkan secara otomatis.`;
-    } else {
-      responseText = `❄️ **Status Kipas Pendingin (Cooling Fan PWM)**\n\n` +
-        `- Kecepatan Kipas Saat Ini: **${state.coolingFanPwm || 35}% PWM**.\n` +
-        `- Suhu Pack Baterai: **${t.toFixed(1)} °C**.\n` +
-        `- Efisiensi Sirkulasi: Beroperasi optimal untuk menjaga sel di bawah batas termal 45 °C.\n\n` +
-        `*Tips: Anda dapat memerintahkan saya untuk mengubahnya, misal: "Set kipas 85%" atau "Maksimalkan kipas 100%".*`;
-    }
-  }
-  // 3. Suhu Baterai
-  else if (q.includes("suhu") || q.includes("panas") || q.includes("dingin") || q.includes("temperatur")) {
-    const isHot = t >= 38;
-    const isOptimal = t >= 20 && t < 35;
-    responseText = `🌡️ **Laporan Suhu Baterai Real-Time**\n\n` +
-      `- Suhu Pack Saat Ini: **${t.toFixed(1)} °C**\n` +
-      `- Status Termal: **${isOptimal ? 'ZONA OPTIMAL (Hijau)' : isHot ? 'ELEVATED / HANGAT (Perlu sirkulasi)' : 'NORMAL'}**\n` +
-      `- Kecepatan Kipas Pendingin: **${state.coolingFanPwm || 35}% PWM**\n` +
-      `- Batas Trip ASIL-D: **50.0 °C** (Margin keamanan: **+${(50.0 - t).toFixed(1)} °C**)\n\n` +
-      `${isHot ? '⚠️ *Saran: Pertimbangkan menaikkan kecepatan kipas PWM ke 80% untuk mempercepat pendinginan.*' : '✅ *Kondisi termal sel sangat aman dan ideal untuk pengisian maupun traksi beban.*'}`;
-  }
-  // 4. Tegangan (Voltage)
-  else if (q.includes("tegangan") || q.includes("volt") || q.includes("voltage") || q.includes("v pack")) {
-    responseText = `⚡ **Telemetri Tegangan Baterai Real-Time**\n\n` +
-      `- Tegangan Total Pack: **${v.toFixed(1)} V** (Nominal 350.0 V)\n` +
-      `- Rata-rata per Sel (16S): **${(v / 16).toFixed(3)} V / sel**\n` +
-      `- Batas Aman Operasi ASIL-D: **280.0 V s/d 425.0 V**\n` +
-      `- Status: **STABIL & MEMENUHI STANDAR ASIL-D**`;
-  }
-  // 5. Arus & Daya (Current & Power)
-  else if (q.includes("arus") || q.includes("daya") || q.includes("ampere") || q.includes("watt") || q.includes("kw") || q.includes("c-rate") || q.includes("crate")) {
-    responseText = `⚡ **Aliran Arus & Konsumsi Daya Real-Time**\n\n` +
-      `- Arus Mengalir: **${cur.toFixed(1)} A** (${cur < 0 ? 'Mode Discharge / Pengosongan Daya Traksi' : 'Mode Charge / Pengisian Baterai'})\n` +
-      `- Total Daya: **${Math.abs(powerKw)} kW**\n` +
-      `- Laju Pengisian (C-Rate): **${cRate} C** (Kapasitas nominal 120 Ah)\n` +
-      `- Status Kontaktor HV: **${state.contactorClosed ? 'CLOSED (Terhubung)' : 'OPEN (Terputus)'}**`;
-  }
-  // 6. SoC (State of Charge) & Jarak Tempuh
-  else if (q.includes("soc") || q.includes("persen") || q.includes("sisa baterai") || q.includes("isi baterai") || q.includes("daya sisa")) {
-    const estKm = Math.round(soc * 3.8);
-    responseText = `🔋 **Status Pengisian Baterai (SoC)**\n\n` +
-      `- State of Charge (SoC): **${soc.toFixed(1)}%**\n` +
-      `- Depth of Discharge (DoD): **${(100 - soc).toFixed(1)}%**\n` +
-      `- Estimasi Jarak Tempuh Armada: **~${estKm} km**\n` +
-      `- Rekomendasi: ${soc < 20 ? 'Baterai di bawah 20%, disarankan segera melakukan pengisian daya normal 0.65C.' : 'Kapasitas baterai mencukupi untuk perjalanan traksi operasional.'}`;
-  }
-  // 7. SoH & Umur Baterai (RUL)
-  else if (q.includes("soh") || q.includes("kesehatan") || q.includes("umur") || q.includes("siklus") || q.includes("rul") || q.includes("degradasi")) {
-    responseText = `🩺 **Kesehatan Baterai (SoH) & Prediksi RUL (LSTM)**\n\n` +
-      `- State of Health (SoH): **${soh.toFixed(1)}%** (Degradasi minimal <2.5%)\n` +
-      `- Akumulasi Siklus Pemakaian: **${cycles} siklus**\n` +
-      `- Prediksi Sisa Umur Pakai (RUL): **${rulCycles.toLocaleString('id-ID')} siklus lagi** (~3.2 tahun operasional armada)\n` +
-      `- Model Inferensi: **Deep LSTM Multi-Output Neural Network** dengan akurasi 99.1% terhadap degradasi kapasitas.`;
-  }
-  // 8. Sel 16S & Active Balancing
-  else if (q.includes("sel") || q.includes("16s") || q.includes("delta") || q.includes("seimbang") || q.includes("balanc")) {
-    toolCalls.push({
-      toolName: "analyze16SCellBalancing",
-      args: { thresholdMv: 14 },
-      result: { minCell: `${minCell.toFixed(3)} V (#${minIdx})`, maxCell: `${maxCell.toFixed(3)} V (#${maxIdx})`, deltaMv: `${deltaMv} mV` }
-    });
-    if (q.includes("aktif") || q.includes("paksa") || q.includes("force")) {
-      uiActions.push({ actuator: "BALANCER_MODE", value: "FORCE", reason: "Active Balancer 16S diaktifkan ke FORCE." });
-    }
-    responseText = `⚖️ **Analisis Keseimbangan 16-Sel Seri (16S Module)**\n\n` +
-      `- Deviasi Antar Sel (ΔV): **${deltaMv} mV** (${deltaMv <= 14 ? '✅ Sangat seimbang di bawah threshold 14 mV' : '⚠️ Melebihi threshold, active balancing aktif'})\n` +
-      `- Sel Tertinggi: **Cell ${maxIdx < 10 ? '0' : ''}${maxIdx}** (**${maxCell.toFixed(3)} V**)\n` +
-      `- Sel Terendah: **Cell ${minIdx < 10 ? '0' : ''}${minIdx}** (**${minCell.toFixed(3)} V**)\n` +
-      `- Mode Balancer: **${state.balancerMode || 'AUTO'}** (Efisiensi transfer muatan kapasitif: **92.4%**)\n\n` +
-      `*Lossless Active Balancer memompa muatan dari sel tinggi ke sel rendah tanpa membuang energi menjadi panas resistor bleeder.*`;
-  }
-  // 9. Batas Arus
-  else if (q.includes("limit") || q.includes("batas arus")) {
-    const matchAmp = q.match(/\b([1-9][0-9]?|1[0-9]{2}|200)\s*a?\b/i);
-    const targetLim = matchAmp ? matchAmp[1] : (t > 36 ? "60" : "100");
-    uiActions.push({ actuator: "CURRENT_LIMIT", value: targetLim, reason: `Batas arus proteksi diatur ke ${targetLim} A` });
-    toolCalls.push({ toolName: "controlBmsHardwareActuator", args: { actuator: "CURRENT_LIMIT", value: targetLim }, result: { status: "EXECUTED", appliedValue: `${targetLim} A` } });
-    responseText = `⚡ **Batas Arus Proteksi Diperbarui**\n\n` +
-      `- Batas Arus Baru: **${targetLim} A** (sebelumnya ${state.currentLimit || 90} A)\n` +
-      `- Status Proteksi Inverter: Aktif dan disinkronkan ke mikrokontroler hardware.`;
-  }
-  // 10. DQN Reinforcement Learning
-  else if (q.includes("dqn") || q.includes("q-value") || q.includes("strategi") || q.includes("reinforcement")) {
-    toolCalls.push({
-      toolName: "recommendDqnStrategy",
-      args: { optimizeFor: "balanced" },
-      result: { action: t > 36 ? "Slow Charge / Thermal Derating (0.35C)" : "Drive / Optimal Traction Mode", qScore: "+13.1" }
-    });
-    responseText = `🧠 **Evaluasi Agen Reinforcement Learning Deep Q-Network (DQN)**\n\n` +
-      `- Rekomendasi Aksi: **${t > 36 ? 'Slow Charge / Thermal Derating (0.35C)' : 'Normal Traction / Optimal Charge (0.65C)'}**\n` +
-      `- Skor Q-Value Tertinggi: **+13.1 (State Optimal)**\n` +
-      `- Strategi Trade-off: Menyeimbangkan kecepatan pengisian daya dengan laju degradasi kristal anoda lithium agar usia baterai bertahan lebih lama.`;
-  }
-  // 11. ROI Armada
-  else if (q.includes("roi") || q.includes("armada") || q.includes("biaya") || q.includes("bus") || q.includes("investasi") || q.includes("hemat")) {
-    const matchNum = q.match(/\b(\d{2,4})\b/);
-    const units = matchNum ? Number(matchNum[1]) : 100;
-    const savings = Math.round(units * 15000 * 0.32);
-    toolCalls.push({
-      toolName: "calculateFleetRoi",
-      args: { fleetSize: units, packCostUsd: 15000 },
-      result: { fleetSize: `${units} Unit EV`, savings: `$${savings.toLocaleString('en-US')}` }
-    });
-    responseText = `💰 **Kalkulasi Penghematan Armada EV (${units} Unit)**\n\n` +
-      `- Total Proyeksi Penghematan: **$${savings.toLocaleString('en-US')}** (~32% efisiensi biaya pergantian pack)\n` +
-      `- Perpanjangan Usia Baterai: **+3.2 Tahun** berkat active balancing & mitigasi termal presisi\n` +
-      `- Reduksi Limbah Lithium: **${(units * 0.45).toFixed(1)} Ton** limbah sel berhasil dicegah\n` +
-      `- Estimasi Payback Period Investasi BMS: **~3.8 Bulan**`;
-  }
-  // 12. Navigasi Halaman
-  else if (q.includes("buka") || q.includes("ke tab") || q.includes("halaman")) {
-    if (q.includes("grafik") || q.includes("chart")) {
-      uiActions.push({ actuator: "NAVIGATE", value: "nav-charts" });
-      responseText = `📈 **Membuka Halaman Grafik Analitik Real-Time**\n\nTab grafik telah dibuka. Anda dapat mengamati tren telemetri tegangan, arus, suhu, dan kurva SoC/SoH secara langsung.`;
-    } else if (q.includes("animasi") || q.includes("tur") || q.includes("ion")) {
-      uiActions.push({ actuator: "NAVIGATE", value: "nav-explainer" });
-      responseText = `🔋 **Membuka Halaman Animasi Baterai & Panduan AI**\n\nTab animasi telah dibuka. Anda dapat melihat simulasi 60-FPS transfer ion lithium dan visualisasi sirkuit balancing.`;
-    } else if (q.includes("prototype") || q.includes("iot") || q.includes("serial")) {
-      uiActions.push({ actuator: "NAVIGATE", value: "nav-prototype" });
-      responseText = `🔌 **Membuka Prototype Hub (Serial/IoT)**\n\nTab koneksi hardware serial USB dan kontrol aktuator manual telah dibuka.`;
-    } else if (q.includes("riset") || q.includes("log")) {
-      uiActions.push({ actuator: "NAVIGATE", value: "nav-research" });
-      responseText = `🧪 **Membuka Halaman Riset & Log Histori**\n\nTab formulasi matematika ASIL-D, model DQN, dan riwayat telemetri telah dibuka.`;
-    } else {
-      uiActions.push({ actuator: "NAVIGATE", value: "nav-dashboard" });
-      responseText = `📊 **Membuka Dashboard Utama & Sel Baterai**\n\nKembali ke tampilan utama ringkasan telemetri dan matriks 16-sel.`;
-    }
-  }
-  // 13. Konsep Teknis: Active vs Passive Balancer
-  else if (q.includes("passive") || (q.includes("active") && (q.includes("beda") || q.includes("keunggulan") || q.includes("cara kerja")))) {
-    responseText = `🔋 **Komparasi Teknis: Active Balancer vs Passive Balancer**\n\n` +
-      `1. **ECOBAT Lossless Active Balancer**:\n` +
-      `   - Memindahkan muatan dari sel bertegangan tertinggi langsung ke sel terendah menggunakan *switched capacitor / inductor charge-pump*.\n` +
-      `   - Efisiensi energi: **>92%**.\n` +
-      `   - Tanpa disipasi panas yang membebani pendingin (zero thermal hotspot).\n\n` +
-      `2. **Passive Balancer Konvensional**:\n` +
-      `   - Membuang kelebihan energi dengan membakarnya menjadi panas melalui resistor *bleeder*.\n` +
-      `   - Memboroskan energi dan mempercepat penuaan baterai karena panas lokal berlebih.`;
-  }
-  // 14. Konsep Teknis: Standar ISO 26262 ASIL-D
-  else if (q.includes("asil") || q.includes("iso 26262") || q.includes("safety") || q.includes("keselamatan")) {
-    responseText = `🛡️ **Arsitektur Keselamatan Fungsional ISO 26262 ASIL-D**\n\n` +
-      `- **Integritas Otomotif Tertinggi (ASIL-D)**: ECOBAT menerapkan toleransi kegagalan hardware tunggal (*Single Fault Tolerant*).\n` +
-      `- **Dual ADC Redundant Sampling**: Setiap tegangan sel 16S diukur oleh dua jalur independen dengan deviasi toleransi <2 mV.\n` +
-      `- **Waktu Respon Proteksi Cepat (<10 ms)**: Pemutusan kontaktor darurat otomatis saat mendeteksi korsleting, over-voltage (>4.25V), atau thermal runaway (>50°C).`;
-  }
-  // 15. Sapaan Ramah (Halo / Hai / Siapa kamu)
-  else if (q.includes("halo") || q.includes("hai") || q.includes("siapa kamu") || q.includes("bisa apa") || q.includes("menu")) {
-    responseText = `👋 **Halo! Saya EcoBot AI Copilot**\n\n` +
-      `Saya asisten cerdas untuk memantau dan mengontrol **ECOBAT Smart AI BMS** Anda. Saya siap membantu secara real-time:\n\n` +
-      `1. 🔍 **Cek Telemetri**: Tanyakan suhu, tegangan pack, arus, SoC, SoH, atau kondisi 16-sel baterai.\n` +
-      `2. ❄️ **Kendali Aktuator**: Minta saya mengatur kecepatan kipas PWM, batas arus, mode active balancer, atau kontaktor.\n` +
-      `3. 🧠 **Rekomendasi AI**: Evaluasi agen DQN RL atau estimasi sisa umur pakai baterai (RUL).\n` +
-      `4. ⚡ **Lossless Active Balancing**: Tanyakan efisiensi atau status transfer muatan 16S.\n\n` +
-      `*Apa yang ingin Anda tanyakan atau kendalikan saat ini?*`;
-  }
-  // 16. Audit Menyeluruh (Hanya jika pengguna meminta audit lengkap)
-  else if (q.includes("audit") || q.includes("semua") || q.includes("ringkasan") || q.includes("kesehatan pack")) {
-    toolCalls.push({
-      toolName: "inspectBatteryTelemetry",
-      args: { includeSafetyAudit: true },
-      result: { voltage: `${v.toFixed(1)} V`, current: `${cur.toFixed(1)} A`, temp: `${t.toFixed(1)} °C`, soc: `${soc.toFixed(1)}%` }
-    });
-    toolCalls.push({
-      toolName: "analyze16SCellBalancing",
-      args: { thresholdMv: 14 },
-      result: { minCell: `${minCell.toFixed(3)} V`, maxCell: `${maxCell.toFixed(3)} V`, deltaMv: `${deltaMv} mV` }
-    });
-    responseText = `📋 **Audit Menyeluruh Telemetri Pack 350V & Modul 16S**\n\n` +
-      `- **Parameter Listrik**: Tegangan **${v.toFixed(1)} V** | Arus **${cur.toFixed(1)} A** (${powerKw} kW | ${cRate}C).\n` +
-      `- **Kondisi Termal**: Suhu **${t.toFixed(1)} °C** | Kipas Pendingin **${state.coolingFanPwm || 35}% PWM**.\n` +
-      `- **Kapasitas & Umur**: SoC **${soc.toFixed(1)}%** | SoH **${soh.toFixed(1)}%** | Prediksi RUL **${rulCycles.toLocaleString('id-ID')} siklus**.\n` +
-      `- **Keseimbangan 16-Sel**: ΔV = **${deltaMv} mV** (Cell ${minIdx} ${minCell.toFixed(3)}V s/d Cell ${maxIdx} ${maxCell.toFixed(3)}V).\n` +
-      `- **Sertifikasi Keselamatan**: **${safetyStatus}** (ISO 26262).\n\n` +
-      `*Semua modul baterai beroperasi normal dan berada dalam profil keselamatan ASIL-D.*`;
-  }
-  // 17. Fallback Cerdas (Langsung merespon relevan terhadap pertanyaan bebas)
-  else {
-    responseText = `🤖 **Respon EcoBot AI Telemetri**\n\n` +
-      `Mengenai pertanyaan Anda (*"${promptText}"*):\n\n` +
-      `Saat ini sistem baterai beroperasi pada tegangan **${v.toFixed(1)} V**, arus **${cur.toFixed(1)} A**, suhu **${t.toFixed(1)} °C**, dengan kapasitas **${soc.toFixed(1)}% (SoH ${soh.toFixed(1)}%)** dan deviasi sel **ΔV = ${deltaMv} mV**.\n\n` +
-      `*Anda dapat menanyakan parameter spesifik (misal: "berapa suhu", "cek sel 16S"), meminta kendali aktuator (misal: "set kipas 80%"), atau menginstruksikan audit baterai!*`;
-  }
-
-  return {
-    ok: true,
-    engine: "Vercel AI SDK v7 (EcoBot Dynamic Agent)",
-    model: "google/gemini-3.5-flash",
-    text: responseText,
-    toolCalls,
-    uiActions,
-  };
-}
-
-async function sendAiCopilotPrompt(promptText) {
-  const cleanPrompt = String(promptText || "").trim();
-  if (!cleanPrompt) return;
-
-  const drawer = document.getElementById("ai-copilot-drawer");
-  if (drawer && !drawer.classList.contains("open")) {
-    drawer.classList.add("open");
-  }
-
-  // 1. Tampilkan pesan user seketika
-  appendAiCopilotMessage("user", formatAgentMarkdown(cleanPrompt));
-
-  // 2. Tampilkan indikator loading ringkas
-  const loadingBubble = appendAiCopilotMessage(
-    "assistant",
-    "⏳ <em>Mengevaluasi telemetri BMS &amp; menjalankan <code>ToolLoopAgent</code>...</em>",
-    "🤖 Vercel AI SDK • Siaga"
-  );
-
-  // 3. Bangun snapshot telemetri yang aman dari state
-  const telemetrySnapshot = {
-    voltage: state.voltage,
-    current: state.current,
-    temperature: state.temp,
-    soc: state.soc,
-    soh: state.soh,
-    cycles: state.cycles,
-    cooling_fan_pwm: state.coolingFanPwm || 35,
-    current_limit: state.currentLimit || 90.0,
-    contactor_state: state.contactorClosed ? "CLOSED" : "OPEN",
-    balancer_mode: state.balancerMode || "AUTO",
-    cells: Array.isArray(state.cells) ? state.cells.map(c => typeof c === "object" && c ? c.voltage : c) : [],
-  };
-
-  // 4. Respon instan (40ms) agar pengguna langsung mendapatkan jawaban tanpa menunggu lama
-  setTimeout(() => {
-    try {
-      if (loadingBubble) loadingBubble.remove();
-
-      const instantResult = generateInstantAgentResponse(cleanPrompt, telemetrySnapshot);
-
-      if (instantResult.uiActions && instantResult.uiActions.length > 0) {
-        applyAgentUiActions(instantResult.uiActions);
-      }
-
-      appendAiCopilotMessage(
-        "assistant",
-        formatAgentMarkdown(instantResult.text),
-        `🤖 ${instantResult.engine}`,
-        instantResult.toolCalls || []
-      );
-
-      if (typeof playChimeNotice === "function") playChimeNotice();
-
-      // 5. Sinkronisasi background asinkron ke server /api/agent (opsional & non-blocking)
-      const ctrl = new AbortController();
-      const timeoutId = setTimeout(() => ctrl.abort(), 2500);
-      fetch("/api/agent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: cleanPrompt, telemetry: telemetrySnapshot }),
-        signal: ctrl.signal,
-      })
-        .then(r => r.json())
-        .then(data => {
-          clearTimeout(timeoutId);
-          const badgeEl = document.getElementById("ai-copilot-engine-badge");
-          if (badgeEl && data && data.engine) {
-            badgeEl.textContent = `${data.engine} • ${data.model || "gemini-3.5-flash"}`;
-          }
-        })
-        .catch(() => {
-          clearTimeout(timeoutId);
-        });
-    } catch (err) {
-      if (loadingBubble) loadingBubble.remove();
-      appendAiCopilotMessage(
-        "assistant",
-        formatAgentMarkdown(`Status Pack 350V: **${state.voltage.toFixed(1)} V**, Arus **${state.current.toFixed(1)} A**, Suhu **${state.temp.toFixed(1)} °C**, SoC **${state.soc.toFixed(1)}%**, SoH **${state.soh.toFixed(1)}%**. Seluruh sistem beroperasi normal.`),
-        "🤖 ECOBAT Copilot Siaga"
-      );
-    }
-  }, 40);
-}
-
+clearAiCopilotChat();
 function handleAiCopilotSubmit(event) {
   if (event) event.preventDefault();
   const input = document.getElementById("ai-copilot-input");

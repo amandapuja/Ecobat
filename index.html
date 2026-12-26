@@ -10,230 +10,65 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.min.js"></script>
   
   <link rel="stylesheet" href="styles.css?v=3.8.0">
+<link rel="stylesheet" href="studio.css">
 </head>
 <body>
 
-  <!-- =========================================================
-       VIEW 1: DEDICATED LANDING PAGE (PASTEL HIJAU & CREAM)
-       ========================================================= -->
-  <div id="view-landing" class="app-view active-view">
-    
-    <!-- =========================================================
-         SLICING 1: FLOATING & CUSTOMIZABLE NAVIGATION BAR
-         ========================================================= -->
-    <header class="landing-nav-header floating-navbar" id="landing-navbar">
-      <div class="landing-nav-inner">
-        <div class="brand-group" onclick="showLandingView()" style="cursor: pointer;">
-          <div class="brand-logo-icon brand-logo-img-wrap">
-            <img src="assets/ecobat-icon-new.png" alt="ECOBAT Logo" class="brand-logo-img">
-          </div>
-          <div class="brand-text-col">
-            <h1 class="brand-title">ecobat <span>Technologies</span></h1>
-            <p class="brand-sub">Sustainable Power Solutions • Smart AI BMS</p>
-          </div>
-        </div>
-
-        <nav class="landing-nav-links" id="landing-desktop-links">
-          <a href="#landing-features">Fitur</a>
-          <a href="#landing-mini-simulator">Simulasi Langsung</a>
-          <a href="#landing-pillars">Pilar Arsitektur</a>
-          <a href="#landing-comparison">Komparasi BMS</a>
-          <a href="#landing-calculator">Kalkulator ROI</a>
-          <a href="#landing-standards">Standar ASIL-D</a>
-        </nav>
-
-        <div class="landing-nav-actions">
-          <!-- Hardware Status Badge -->
-          <div class="status-pill status-online hide-on-mobile" style="font-size:0.72rem; padding:5px 12px;" title="Hardware Prototype Gateway Siaga">
-            <span class="status-dot"></span>
-            <span>HW: SIAGA</span>
-          </div>
-
-          <!-- Navbar Size/Style Customizer -->
-          <button class="icon-btn nav-size-btn" onclick="cycleNavbarLayout()" title="Sesuaikan Ukuran Navbar Ngambang (Normal / Ringkas / Lebar)">
-            <span class="nav-size-indicator">⤢</span>
-          </button>
-
-          <!-- Theme toggle -->
-          <button class="icon-btn" onclick="toggleThemeGlobal()" title="Ganti Mode Terang/Gelap">
-            <span class="theme-icon-indicator">🌙</span>
-          </button>
-
-          <button class="btn btn-md btn-pastel-cyan btn-pill landing-cta-top-btn" onclick="quickLoginDemo()" style="font-weight: 700;">
-            <span class="cta-full-text">Masuk ke Dashboard ➔</span>
-            <span class="cta-short-text">Masuk ➔</span>
-          </button>
-
-          <!-- Mobile Hamburger Toggle for Landing Page -->
-          <button class="icon-btn mobile-menu-btn" id="landing-mobile-menu-toggle" onclick="toggleLandingMobileDrawer()" aria-label="Menu Navigasi">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="3" y1="12" x2="21" y2="12"></line>
-              <line x1="3" y1="6" x2="21" y2="6"></line>
-              <line x1="3" y1="18" x2="21" y2="18"></line>
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- Landing Mobile Drawer -->
-      <div class="mobile-nav-drawer" id="landing-mobile-drawer">
-        <a href="#landing-features" class="landing-drawer-link" onclick="closeLandingMobileDrawer()">✨ Fitur Unggulan</a>
-        <a href="#landing-mini-simulator" class="landing-drawer-link" onclick="closeLandingMobileDrawer()">🔋 Simulasi Langsung 60-FPS</a>
-        <a href="#landing-pillars" class="landing-drawer-link" onclick="closeLandingMobileDrawer()">🏛️ 4 Pilar Arsitektur</a>
-        <a href="#landing-comparison" class="landing-drawer-link" onclick="closeLandingMobileDrawer()">⚖️ Komparasi Teknis BMS</a>
-        <a href="#landing-calculator" class="landing-drawer-link" onclick="closeLandingMobileDrawer()">💰 Kalkulator ROI Armada</a>
-        <a href="#landing-standards" class="landing-drawer-link" onclick="closeLandingMobileDrawer()">🛡️ Standar ISO 26262 ASIL-D</a>
-        <div class="mobile-drawer-actions-row">
-          <div class="status-pill status-online" style="font-size:0.72rem; padding:6px 12px;">
-            <span class="status-dot"></span>
-            <span>HW: SIAGA</span>
-          </div>
-          <button class="btn btn-sm btn-pastel-cyan btn-pill" onclick="closeLandingMobileDrawer(); quickLoginDemo();" style="flex:1; font-weight:700;">
-            🚀 Masuk ke Dashboard ➔
-          </button>
-        </div>
-      </div>
-    </header>
-
-    <!-- =========================================================
-         SLICING 2: PRODUCT HERO SECTION (VALUE PROP & LOGIN PORTAL)
-         ========================================================= -->
-    <section class="landing-hero">
-      <div class="landing-hero-grid">
-        
-        <!-- Left Column: Vision, Value Proposition & Specs -->
-        <div class="landing-hero-left">
-          <div class="hero-pill-badge">
-            <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#489980;"></span>
-            ECOBAT PLATFORM v3.2 • ENTERPRISE SMART AI BMS
-          </div>
-          
-          <h1 class="landing-hero-title">
-            Manajemen Baterai Cerdas dengan <span>Kecerdasan Buatan</span> & Kontrol Prototipe Real-Time
-          </h1>
-
-          <p class="landing-hero-desc">
-            Platform enterprise mutakhir yang memadukan deep learning multi-output LSTM untuk estimasi SoC/SoH/RUL presisi tinggi, autonomous DQN Reinforcement Learning, lossless active balancing 16-sel seri, serta kendali langsung prototipe hardware mikrokontroler via Web Serial API USB.
-          </p>
-
-          <div class="landing-badges-row">
-            <div class="spec-badge-item">
-              <span>⚡</span> <strong>350.0 V</strong> Nominal Pack
-            </div>
-            <div class="spec-badge-item">
-              <span>🔋</span> <strong>16S Balancer</strong> Active Lossless
-            </div>
-            <div class="spec-badge-item">
-              <span>🤖</span> <strong>99.4% Akurasi</strong> AI SoC/SoH
-            </div>
-            <div class="spec-badge-item">
-              <span>🛡️</span> <strong>ISO 26262</strong> ASIL-D
-            </div>
-            <div class="spec-badge-item">
-              <span>📡</span> <strong>500 kbps</strong> CAN-Bus 2.0B
-            </div>
-            <div class="spec-badge-item">
-              <span>🔌</span> <strong>Web Serial API</strong> Direct USB
-            </div>
-          </div>
-
-          <div style="display:flex; gap:12px; margin-top:10px; flex-wrap:wrap;">
-            <button class="btn btn-md btn-pastel-cyan btn-pill" onclick="quickLoginDemo()" style="box-shadow: 0 4px 18px rgba(82,137,116,0.35);">
-              🚀 Masuk ke Dashboard Sekarang ➔
-            </button>
-            <a href="#landing-mini-simulator" class="btn btn-md btn-subtle btn-pill" style="text-decoration: none;">
-              🔋 Coba Simulasi Aliran Ion Langsung
-            </a>
-          </div>
-        </div>
-
-        <!-- Right Column: Interactive Role Login Portal Card -->
-        <div class="login-portal-card">
-          <div class="login-logo-showcase">
-            <img src="assets/ecobat-logo-new.png" alt="Ecobat - Sustainable Power Solutions" class="login-full-logo-img">
-          </div>
-          <div class="login-card-head">
-            <h3>
-              <span>🔐</span>
-              Portal Masuk Dashboard ECOBAT
-            </h3>
-            <p>Pilih peran pengguna dan masuk langsung ke dashboard monitoring telemetri</p>
-          </div>
-
-          <!-- Role Selector Chips -->
-          <div class="role-chips-group">
-            <button class="role-chip-btn active" id="role-eng" onclick="selectRole('lead_engineer', 'Ir. Amanda Puja', 'Lead EV BMS Engineer')">
-              👨‍💻 Lead Engineer
-            </button>
-            <button class="role-chip-btn" id="role-op" onclick="selectRole('fleet_operator', 'Budi Santoso', 'Operator Armada EV')">
-              🚗 Operator EV
-            </button>
-            <button class="role-chip-btn" id="role-lab" onclick="selectRole('lab_researcher', 'Dr. Hendra Wijaya', 'Peneliti Lab Baterai')">
-              🧪 Peneliti Lab
-            </button>
-          </div>
-
-          <form id="form-login-portal" onsubmit="handleLoginFormSubmit(event)">
-            <div class="form-group-landing">
-              <label for="input-login-id">ID Pengguna / Email Perusahaan</label>
-              <input type="text" id="input-login-id" class="input-landing" value="amanda.puja@ecobat.ai" required>
-            </div>
-
-            <div class="form-group-landing">
-              <label for="input-login-pass">Kata Sandi / Kunci Akses</label>
-              <input type="password" id="input-login-pass" class="input-landing" value="ecobat2026" required>
-            </div>
-
-            <button type="submit" class="btn-login-main">
-              <span>🚀 Masuk ke Dashboard Real-Time</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-            </button>
-          </form>
-
-          <p class="login-demo-hint">
-            💡 <strong>Mode Demo Cepat:</strong> Cukup klik tombol <em>"Masuk ke Dashboard Real-Time"</em> untuk langsung mengakses seluruh data telemetri, grafik, dan kontrol prototipe!
-          </p>
-        </div>
-
-      </div>
-    </section>
-
-
-
-    <!-- =========================================================
-         SLICING 3: INTERACTIVE LIVE BATTERY SIMULATOR (ON LANDING PAGE)
-         ========================================================= -->
-    <section class="landing-section-wrap" id="landing-mini-simulator" style="padding-top: 10px;">
-      <div class="landing-section-head">
-        <span class="landing-section-tag">SIMULASI LANGSUNG INTERAKTIF</span>
-        <h2 class="landing-section-title">Eksplorasi Dinamika Sel Baterai Tanpa Perlu Login</h2>
-        <p class="landing-section-sub">
-          Uji langsung pergerakan mikroskopis ion lithium (Li⁺) melintasi pori separator membran, aliran elektron eksternal, dan pendaran termal Joule secara interaktif di browser Anda.
-        </p>
-      </div>
-
+<div id="view-landing" class="app-view active-view">
+<header class="mast shell">
+ <a href="#view-landing" class="word"><img src="assets/ecobat-icon-tight.png" alt="">ecobat</a>
+ <nav id="sections"><a href="#landing-mini-simulator">Simulator</a><a href="#landing-features">Teknologi</a><a href="#landing-calculator">Kalkulator</a></nav>
+ <div class="mast-tools"><button class="theme-switch" onclick="toggleThemeGlobal()" aria-label="Ganti tema"><svg viewBox="0 0 24 24" width="21" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 14A9 9 0 0 1 10 3a8 8 0 0 0 11 11Z"/></svg></button>
+ <button class="enter" onclick="quickLoginDemo()">Buka dasbor <span>↗</span></button>
+ <button class="menu-switch" aria-label="Navigasi" aria-controls="sections" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.querySelector('#sections').classList.toggle('expanded'))">☰</button></div>
+</header>
+<main>
+ <section class="intro shell">
+  <div class="intro-copy">
+   <div class="eyebrow"><i></i> Sistem manajemen baterai EV</div>
+   <h1>Kenali kondisi<br>baterai <em>Anda.</em></h1>
+   <p>Pantau daya, suhu, dan kesehatan setiap sel baterai kendaraan listrik dalam satu dasbor Ecobat.</p>
+   <div class="actions"><button class="enter" onclick="quickLoginDemo()">Coba dasbor <span>↗</span></button><a href="#landing-mini-simulator"><svg width="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="9"/><path d="M8 6.5l5 3.5-5 3.5Z"/></svg> Lihat simulasi</a></div>
+  </div>
+  <figure class="module">
+   <img src="assets/module.webp" alt="Ilustrasi modul baterai terbuka dengan deretan sel silinder" fetchpriority="high">
+   <figcaption><span>01 / 03</span> Modul baterai <button aria-label="Titik informasi berikutnya">→</button></figcaption>
+  </figure>
+ </section>
+ <div class="readout shell">
+  <div><small>Simulasi</small><b id="mode-read">Pelepasan daya</b></div>
+  <div><small>Tegangan</small><b data-read="volt">350.0 V</b></div>
+  <div><small>Arus</small><b data-read="curr">−45.2 A</b></div>
+  <div><small>Sisa daya</small><b data-read="soc">64.5%</b></div>
+  <svg viewBox="0 0 180 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 26H30L37 20L42 29L51 25H64L74 6L81 42L92 18L100 26H123L133 21L140 26H180"/></svg>
+ </div>
+ <section class="shell chapter" id="landing-mini-simulator">
+  <div class="eyebrow">01 &nbsp; / &nbsp; Simulator</div>
+  <h2>Ke mana arus mengalir?</h2>
+  <p>Pilih mode untuk melihat perpindahan ion, arah arus, dan perubahan daya baterai.</p>
+ 
       <div class="landing-sim-wrapper">
         <div class="landing-sim-toolbar">
           <div class="landing-sim-modes">
             <button class="landing-mode-btn active" id="btn-mode-discharge" onclick="setLandingSimMode('discharge')">
-              ⚡ Discharge (-45.2 A)
+               Discharge (-45.2 A)
             </button>
             <button class="landing-mode-btn" id="btn-mode-charge" onclick="setLandingSimMode('charge')">
-              🔌 Fast Charge (+85.0 A)
+               Fast Charge (+85.0 A)
             </button>
             <button class="landing-mode-btn" id="btn-mode-regen" onclick="setLandingSimMode('regen')">
-              🔄 Regen Braking (+30.0 A)
+               Regen Braking (+30.0 A)
             </button>
             <button class="landing-mode-btn" id="btn-mode-idle" onclick="setLandingSimMode('idle')">
-              ⏸️ Standby Idle (0.0 A)
+               Standby Idle (0.0 A)
             </button>
           </div>
 
           <button class="btn btn-sm btn-pastel-cyan btn-pill" onclick="previewBatteryTourFromLanding()">
-            🔍 Buka Suite Animasi Penuh (60-FPS & Tour) ➔
+            Panduan baterai 
           </button>
         </div>
 
@@ -263,228 +98,18 @@
         </div>
       </div>
     </section>
-
-    <!-- =========================================================
-         SLICING 4: 4 ENTERPRISE FEATURES HIGHLIGHT
-         ========================================================= -->
-    <section class="landing-section-wrap" id="landing-features" style="padding-top: 40px;">
-      <div class="landing-section-head">
-        <span class="landing-section-tag">FITUR UNGGULAN ENTERPRISE</span>
-        <h2 class="landing-section-title">Solusi Menyeluruh untuk Sistem Baterai EV Generasi Baru</h2>
-        <p class="landing-section-sub">
-          Dirancang untuk insinyur otomotif, pengelola armada kendaraan listrik, dan peneliti baterai untuk meningkatkan masa pakai sel hingga 30% dan mengeliminasi risiko thermal runaway.
-        </p>
-      </div>
-
-      <div class="landing-features-grid-4">
-        <div class="landing-feat-card">
-          <div class="feat-icon-bubble">🔋</div>
-          <div>
-            <h3>Visualisasi Aliran Ion 60-FPS</h3>
-            <p>Simulasi fluks ion lithium (Li⁺) melintasi separator berpori dengan arah dan laju yang sinkron dengan arus telemetri instan baterai.</p>
-          </div>
-          <button class="btn btn-xs btn-subtle" onclick="previewBatteryTourFromLanding()">Lihat Animasi ➔</button>
-        </div>
-
-        <div class="landing-feat-card">
-          <div class="feat-icon-bubble">🔌</div>
-          <div>
-            <h3>Pusat Prototipe Web Serial</h3>
-            <p>Hubungkan microcontroller ESP32 atau Arduino langsung via USB browser untuk kendali kontaktor HV, fan PWM, dan batas arus pengisian.</p>
-          </div>
-          <button class="btn btn-xs btn-subtle" onclick="previewPrototypeFromLanding()">Buka Prototipe ➔</button>
-        </div>
-
-        <div class="landing-feat-card">
-          <div class="feat-icon-bubble">🤖</div>
-          <div>
-            <h3>AI Multi-Output LSTM & DQN</h3>
-            <p>Estimasi presisi tinggi State of Charge (SoC), State of Health (SoH), dan RUL deret waktu dipadukan dengan strategi otonom DQN Reinforcement Learning.</p>
-          </div>
-          <button class="btn btn-xs btn-subtle" onclick="quickLoginDemo()">Buka AI Analytics ➔</button>
-        </div>
-
-        <div class="landing-feat-card">
-          <div class="feat-icon-bubble">⚖️</div>
-          <div>
-            <h3>Lossless Active Balancer 16S</h3>
-            <p>Pemantauan individual tegangan dan suhu 16 sel seri dengan penyeimbang muatan aktif saat ΔV &gt; 14 mV tanpa membuang energi menjadi panas.</p>
-          </div>
-          <button class="btn btn-xs btn-subtle" onclick="quickLoginDemo()">Lihat Sel 16S ➔</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- =========================================================
-         SLICING 5: 4 PILAR TEKNOLOGI UTAMA (DEEP DIVE GRID)
-         ========================================================= -->
-    <section class="landing-section-wrap" id="landing-pillars" style="padding-top: 40px;">
-      <div class="landing-section-head">
-        <span class="landing-section-tag">ARSITEKTUR MENDALAM</span>
-        <h2 class="landing-section-title">4 Pilar Teknologi Cerdas ECOBAT</h2>
-        <p class="landing-section-sub">
-          Integrasi perangkat lunak berbasis AI dan arsitektur kontrol perangkat keras level otomotif untuk keandalan baterai jangka panjang.
-        </p>
-      </div>
-
-      <div class="pillars-grid-2x2">
-        
-        <!-- Pillar 1 -->
-        <div class="pillar-card">
-          <div class="pillar-head">
-            <div class="pillar-icon-box">🧠</div>
-            <div>
-              <h3>AI Multi-Output LSTM & DQN</h3>
-              <p class="subtitle">TIME-SERIES DEGRADATION & AUTONOMOUS AGENT</p>
-            </div>
-          </div>
-          <div class="pillar-body">
-            <p>
-              Menggabungkan arsitektur jaringan saraf berulang LSTM yang dilatih untuk memprediksi kurva tegangan dan degradasi sel jangka panjang dengan agen DQN Reinforcement Learning yang menentukan C-rate pengisian optimal secara adaptif.
-            </p>
-            <ul class="pillar-features-list">
-              <li>Akurasi estimasi SoC &amp; SoH dengan error margin di bawah 0.8% RMSE</li>
-              <li>Evaluasi nilai matriks Q-values 5 tindakan (Standby, 0.35C, 0.65C, 1.0C, Traction)</li>
-              <li>Proyeksi Remaining Useful Life (RUL) hingga 10,000 siklus baterai</li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Pillar 2 -->
-        <div class="pillar-card">
-          <div class="pillar-head">
-            <div class="pillar-icon-box">⚖️</div>
-            <div>
-              <h3>Active Capacitive Balancer 16S</h3>
-              <p class="subtitle">SUB-MILLIVOLT PRECISION CHARGE TRANSFER</p>
-            </div>
-          </div>
-          <div class="pillar-body">
-            <p>
-              Berbeda dengan penyeimbang pasif konvensional yang membuang kelebihan energi sel tinggi menjadi panas melalui resistor, ECOBAT mentransfer muatan antar sel menggunakan bank kapasitor aktif tanpa kehilangan daya.
-            </p>
-            <ul class="pillar-features-list">
-              <li>Ambang batas penyetaraan dinamis terpicu saat ΔV antar sel &gt; 14 mV</li>
-              <li>Efisiensi transfer muatan melebihi 92% tanpa memicu panas Joule</li>
-              <li>Mencegah degradasi dini akibat sel terlemah (bottleneck cell capacity)</li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Pillar 3 -->
-        <div class="pillar-card">
-          <div class="pillar-head">
-            <div class="pillar-icon-box">🔌</div>
-            <div>
-              <h3>Universal Web Serial Hub & Firmware</h3>
-              <p class="subtitle">DIRECT USB BROWSER LINK & REST/SSE GATEWAY</p>
-            </div>
-          </div>
-          <div class="pillar-body">
-            <p>
-              Komunikasi langsung antara browser web dan microcontroller fisik (ESP32, STM32, Arduino) via kabel USB (Web Serial API) atau jaringan lokal WiFi. Mengontrol kontaktor HV, fan PWM 25 kHz, dan tombol E-Stop darurat.
-            </p>
-            <ul class="pillar-features-list">
-              <li>Koneksi 1-klik tanpa driver bridge (Baud rate 115200 bps standar ESP32)</li>
-              <li>Firmware C++ siap flash disertakan di folder <code>prototype_firmware/</code></li>
-              <li>Dual mode: Serial Monitor USB langsung dan REST/SSE Network Bridge</li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Pillar 4 -->
-        <div class="pillar-card">
-          <div class="pillar-head">
-            <div class="pillar-icon-box">🛡️</div>
-            <div>
-              <h3>CAN-Bus 2.0B & ISO 26262 ASIL-D</h3>
-              <p class="subtitle">500 KBPS ISOLATED AUTOMOTIVE TELEMETRY</p>
-            </div>
-          </div>
-          <div class="pillar-body">
-            <p>
-              Dirancang untuk integrasi mulus dengan Vehicle Control Unit (VCU) kendaraan listrik komersial menggunakan protokol CAN-Bus 2.0B 500 kbps standar industri otomotif dengan isolasi galvanik penuh.
-            </p>
-            <ul class="pillar-features-list">
-              <li>Arbitration ID standar: 0x1806E5F4 (Volt/Curr), 0x1818D0F4 (SoC/SoH), 0x1829B0F4 (Suhu)</li>
-              <li>Respon proteksi trip darurat sub-10ms terhadap lonjakan arus &amp; over-temperature</li>
-              <li>Pemantauan integritas sinyal dengan Exponential Moving Average (EMA)</li>
-            </ul>
-          </div>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- =========================================================
-         SLICING 6: TECHNICAL COMPARISON TABLE
-         ========================================================= -->
-    <section class="landing-section-wrap" id="landing-comparison" style="padding-top: 40px;">
-      <div class="landing-section-head">
-        <span class="landing-section-tag">KOMPARASI TEKNIS</span>
-        <h2 class="landing-section-title">BMS Konvensional vs ECOBAT Smart AI BMS</h2>
-        <p class="landing-section-sub">
-          Perbandingan langsung antara sistem manajemen baterai generasi lama berbasis aturan statis dengan platform cerdas ECOBAT.
-        </p>
-      </div>
-
-      <div class="comparison-card">
-        <table class="comparison-table">
-          <thead>
-            <tr>
-              <th>Fitur &amp; Kemampuan Teknis</th>
-              <th>BMS Konvensional (Legacy)</th>
-              <th>ECOBAT Smart AI BMS (v3.2)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>Metode Estimasi SoC &amp; SoH</strong></td>
-              <td>Coulomb counting + OCV lookup statis (drift error &gt; 8%) <span class="badge-tag-old">Lama</span></td>
-              <td class="col-ecobat">Deep Learning Multi-Output LSTM (&lt; 0.8% error) <span class="badge-tag-better">Unggul</span></td>
-            </tr>
-            <tr>
-              <td><strong>Mekanisme Penyeimbang Sel (Cell Balancing)</strong></td>
-              <td>Pasif resistif (membuang energi jadi panas) <span class="badge-tag-old">Inefisien</span></td>
-              <td class="col-ecobat">Lossless Active Capacitive Transfer (ΔV &gt; 14mV) <span class="badge-tag-better">92% Efisiensi</span></td>
-            </tr>
-            <tr>
-              <td><strong>Pencegahan Thermal Runaway</strong></td>
-              <td>Cutoff kaku setelah suhu kritis tercapai <span class="badge-tag-old">Reaktif</span></td>
-              <td class="col-ecobat">DQN Reinforcement Learning derating proaktif sebelum panas <span class="badge-tag-better">Proaktif</span></td>
-            </tr>
-            <tr>
-              <td><strong>Konektivitas Prototipe Hardware</strong></td>
-              <td>Software proprietary &amp; kabel khusus terisolir <span class="badge-tag-old">Rumit</span></td>
-              <td class="col-ecobat">Web Serial API USB Browser Langsung + WiFi IoT Gateway <span class="badge-tag-better">1-Klik USB</span></td>
-            </tr>
-            <tr>
-              <td><strong>Visualisasi Elektrokimia</strong></td>
-              <td>Tabel angka statis dan log teks mentah <span class="badge-tag-old">Terbatas</span></td>
-              <td class="col-ecobat">Animasi 60-FPS Dinamika Ion Li⁺, Separator, &amp; Radiasi Termal <span class="badge-tag-better">60-FPS Real-Time</span></td>
-            </tr>
-            <tr>
-              <td><strong>Standar Keamanan Otomotif</strong></td>
-              <td>Proteksi dasar tanpa sertifikasi ASIL <span class="badge-tag-old">Biasa</span></td>
-              <td class="col-ecobat">Arsitektur Teruji ISO 26262 ASIL-D &amp; Fail-Safe E-Stop Relay <span class="badge-tag-better">ASIL-D Level</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- =========================================================
-         SLICING 7: INTERACTIVE ROI & LIFETIME EXTENSION CALCULATOR
-         ========================================================= -->
-    <section class="landing-section-wrap" id="landing-calculator" style="padding-top: 40px;">
-      <div class="landing-section-head">
-        <span class="landing-section-tag">KALKULATOR INVESTASI</span>
-        <h2 class="landing-section-title">Hitung Proyeksi Penghematan Biaya Armada EV</h2>
-        <p class="landing-section-sub">
-          Geser parameter ukuran armada dan biaya pergantian baterai untuk menghitung efisiensi investasi dengan ECOBAT AI BMS.
-        </p>
-      </div>
-
+ <section class="shell chapter" id="landing-features">
+  <div class="eyebrow">02 &nbsp; / &nbsp; Teknologi</div><h2>Dari sel ke sistem.</h2>
+  <div class="tech">
+   <button onclick="openPanel('nav-dashboard')"><b>Pemantauan sel</b><span>Bandingkan tegangan dan suhu 16 sel di dalam modul simulasi.</span><i>↗</i></button>
+   <button onclick="openPanel('nav-analytics')"><b>Analisis baterai</b><span>Pelajari estimasi umur pakai dan cara kerja model LSTM dan DQN.</span><i>↗</i></button>
+   <button onclick="openPanel('nav-prototype')"><b>Prototipe</b><span>Jelajahi koneksi sensor Arduino dan ESP32 lewat USB atau Wi-Fi.</span><i>↗</i></button>
+  </div>
+ </section>
+ <section class="shell chapter" id="landing-calculator">
+  <div class="eyebrow">03 &nbsp; / &nbsp; Kalkulator</div><h2>Estimasi biaya armada.</h2>
+  <p>Ubah jumlah kendaraan dan biaya baterai untuk membandingkan skenario. Hasil ini hanya ilustrasi.</p>
+ 
       <div class="roi-calc-card">
         <div class="roi-calc-grid">
           
@@ -534,170 +159,9 @@
         </div>
       </div>
     </section>
-
-    <!-- =========================================================
-         SLICING 8: AUTOMOTIVE STANDARDS & COMPLIANCE
-         ========================================================= -->
-    <section class="landing-section-wrap" id="landing-standards" style="padding-top: 40px;">
-      <div class="landing-section-head">
-        <span class="landing-section-tag">STANDAR &amp; SERTIFIKASI</span>
-        <h2 class="landing-section-title">Kepatuhan Regulasi Otomotif &amp; Energi Global</h2>
-        <p class="landing-section-sub">
-          Arsitektur ECOBAT dirancang untuk memenuhi persyaratan keselamatan fungsional dan transportasi internasional.
-        </p>
-      </div>
-
-      <div class="standards-grid-5">
-        <div class="standard-badge-card">
-          <span class="standard-badge-icon">🛡️</span>
-          <h4>ISO 26262</h4>
-          <p>ASIL-D Functional Safety untuk Powertrain EV</p>
-        </div>
-        <div class="standard-badge-card">
-          <span class="standard-badge-icon">✈️</span>
-          <h4>UN 38.3</h4>
-          <p>Transport &amp; Shipping Test lithium batteries</p>
-        </div>
-        <div class="standard-badge-card">
-          <span class="standard-badge-icon">🏭</span>
-          <h4>IEC 62619</h4>
-          <p>Secondary Lithium Cells untuk BESS Industri</p>
-        </div>
-        <div class="standard-badge-card">
-          <span class="standard-badge-icon">⚡</span>
-          <h4>UL 1973</h4>
-          <p>Standar Keamanan Pack Baterai Traksi</p>
-        </div>
-        <div class="standard-badge-card">
-          <span class="standard-badge-icon">🚗</span>
-          <h4>AUTOSAR 4.4</h4>
-          <p>Arsitektur Komunikasi ECU Otomotif</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- =========================================================
-         SLICING 9: TESTIMONI PRAKTISI EV & RISET
-         ========================================================= -->
-    <section class="landing-section-wrap" id="landing-testimonials" style="padding-top: 40px;">
-      <div class="landing-section-head">
-        <span class="landing-section-tag">TESTIMONI PRAKTISI</span>
-        <h2 class="landing-section-title">Dipercaya oleh Insinyur &amp; Operator Baterai EV</h2>
-        <p class="landing-section-sub">
-          Pengalaman nyata para profesional otomotif yang mengimplementasikan teknologi ECOBAT pada kendaraan dan pengujian lab.
-        </p>
-      </div>
-
-      <div class="testimonials-grid-3">
-        <div class="testimonial-card">
-          <p class="testimonial-quote">
-            "Kemampuan menghubungkan prototipe ESP32 langsung ke browser via Web Serial API tanpa software driver pihak ketiga sangat mempercepat iterasi perakitan BMS kami di lab."
-          </p>
-          <div class="testimonial-author">
-            <div class="author-avatar">AP</div>
-            <div class="author-info">
-              <h4>Ir. Amanda Puja</h4>
-              <p>Lead EV Powertrain Engineer</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="testimonial-card">
-          <p class="testimonial-quote">
-            "Algoritma active balancing 16-sel seri berhasil menekan deviasi antar sel di bawah 12 mV secara konsisten pada armada bus listrik kami, mencegah degradasi dini."
-          </p>
-          <div class="testimonial-author">
-            <div class="author-avatar">BS</div>
-            <div class="author-info">
-              <h4>Budi Santoso</h4>
-              <p>Direktur Operasional Armada EV</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="testimonial-card">
-          <p class="testimonial-quote">
-            "Estimasi LSTM multi-output memberikan akurasi SoH yang mendekati pengujian spektroskopi impedansi elektrokimia (EIS). Visualisasi aliran ion 60-FPS juga sangat edukatif."
-          </p>
-          <div class="testimonial-author">
-            <div class="author-avatar">HW</div>
-            <div class="author-info">
-              <h4>Dr. Hendra Wijaya</h4>
-              <p>Peneliti Laboratorium Baterai LFP</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =========================================================
-         SLICING 10: BOTTOM HIGH-CONVERTING CTA BANNER
-         ========================================================= -->
-    <section class="landing-section-wrap" style="padding-top: 40px;">
-      <div class="landing-cta-banner-box">
-        <span class="landing-section-tag" style="background:#ffffff; color:var(--pastel-green);">AKSES PENUH LIVE DEMO</span>
-        <h2>Mulai Pemantauan Baterai EV &amp; Uji Prototipe Sekarang</h2>
-        <p>Akses dashboard telemetri real-time 350V, operasikan simulasi otonom AI DQN, dan kendalikan prototipe hardware mikrokontroler Anda secara instan.</p>
-        <button class="btn btn-lg btn-pastel-cyan btn-pill" onclick="quickLoginDemo()" style="padding:16px 40px; font-size:1.05rem; font-weight:800; box-shadow:0 6px 24px rgba(82,137,116,0.4);">
-          🚀 Masuk ke Dashboard Sekarang ➔
-        </button>
-      </div>
-    </section>
-
-    <!-- =========================================================
-         SLICING 11: COMPREHENSIVE CORPORATE FOOTER
-         ========================================================= -->
-    <footer class="corporate-footer">
-      <div class="footer-inner">
-        <div class="footer-col">
-          <div class="footer-brand">
-            <div class="brand-logo-icon brand-logo-img-wrap" style="width:36px; height:36px;">
-              <img src="assets/ecobat-icon-new.png" alt="ECOBAT Icon" class="brand-logo-img">
-            </div>
-            <h3>ecobat Technologies</h3>
-          </div>
-          <p class="footer-text">Sustainable Power Solutions — Sistem Cerdas AI BMS Enterprise Berbasis Pastel Hijau &amp; Cream untuk Kendaraan Listrik Modern.</p>
-        </div>
-        <div class="footer-col">
-          <h4>Akses Slicing Halaman</h4>
-          <ul class="footer-links">
-            <li><a href="#landing-features">Fitur Utama</a></li>
-            <li><a href="#landing-mini-simulator">Simulasi Langsung 60-FPS</a></li>
-            <li><a href="#landing-pillars">4 Pilar Arsitektur</a></li>
-            <li><a href="#landing-comparison">Tabel Komparasi BMS</a></li>
-            <li><a href="#landing-calculator">Kalkulator ROI Armada</a></li>
-            <li><a href="#landing-standards">Standar ASIL-D</a></li>
-          </ul>
-        </div>
-        <div class="footer-col">
-          <h4>Teknologi &amp; Prototipe</h4>
-          <ul class="footer-links">
-            <li><span>LSTM Multi-Output Model</span></li>
-            <li><span>DQN Reinforcement Learning</span></li>
-            <li><span>Web Serial Hardware API</span></li>
-            <li><span>Lossless 16S Capacitive Balancer</span></li>
-            <li><span>Firmware ESP32 / Arduino (C++)</span></li>
-          </ul>
-        </div>
-        <div class="footer-col">
-          <h4>Kontak &amp; Lab</h4>
-          <ul class="footer-links">
-            <li><span>support@ecobat-bms.ai</span></li>
-            <li><span>Pusat Riset EV &amp; Baterai Otomotif</span></li>
-            <li><span>Telemetri Server: Online Port 8085</span></li>
-          </ul>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <p>© 2026 ECOBAT Technologies Ltd. Seluruh hak cipta dilindungi. Pastel Green &amp; Cream Edition.</p>
-      </div>
-    </footer>
-
-  </div>
-
-  <!-- =========================================================
-       VIEW 2: FULL ENTERPRISE DASHBOARD APPLICATION
-       ========================================================= -->
+</main>
+<footer class="shell signature"><b>Ecobat  2026</b><a href="#view-landing">Kembali ke atas ↑</a></footer>
+</div>
   <div id="view-dashboard" class="app-view">
 
     <!-- =========================================================
@@ -732,17 +196,17 @@
           <!-- User Profile Badge -->
           <div class="user-profile-badge" id="hdr-user-badge">
             <span style="width:7px; height:7px; border-radius:50%; background:#489980; display:inline-block;"></span>
-            <span id="user-display-name">Ir. Amanda Puja</span>
+            <span id="user-display-name">Demo</span>
           </div>
 
           <!-- Quick Return to Landing Page -->
-          <button class="btn-nav-landing-link" onclick="showLandingView()" title="Kembali ke Landing Page">
-            <span>🌐</span> <span class="header-btn-text">Landing</span>
+          <button class="btn-nav-landing-link" onclick="logoutUser()" title="Beranda">
+            ← Beranda
           </button>
 
           <!-- Logout Button -->
           <button class="btn-nav-landing-link" onclick="logoutUser()" title="Logout dari Dashboard">
-            <span>🚪</span> <span class="header-btn-text">Keluar</span>
+            <span class="header-btn-text">Keluar</span>
           </button>
 
           <!-- Prototype Hardware Status Pill -->
@@ -763,7 +227,7 @@
           </button>
 
           <!-- Pastel Theme Toggle (Light / Dark) -->
-          <button class="icon-btn" id="btn-toggle-theme" title="Beralih Mode Warna Pastel (Terang/Gelap)">
+          <button class="icon-btn" id="btn-toggle-theme" title="Ganti tema">
             <span id="theme-icon">🌙</span>
           </button>
 
@@ -773,7 +237,7 @@
               <rect x="6" y="4" width="4" height="16"></rect>
               <rect x="14" y="4" width="4" height="16"></rect>
             </svg>
-            <span id="sim-btn-label">Jeda Stream</span>
+            <span id="sim-btn-label">Jeda</span>
           </button>
         </div>
 
@@ -843,7 +307,8 @@
             <span class="nav-btn-indicator">●</span>
           </button>
 
-          <button class="sidebar-nav-btn nav-hub-btn" data-nav="nav-about" onclick="activateNavSection('nav-about')">
+          <button class="sidebar-nav-btn nav-hub-btn" data-nav="nav-storage" onclick="activateNavSection('nav-storage')"><span class="nav-btn-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/></svg></span><span class="nav-btn-text">Riwayat data</span></button>
+ <button class="sidebar-nav-btn nav-hub-btn" data-nav="nav-about" onclick="activateNavSection('nav-about')">
             <span class="nav-btn-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
             </span>
@@ -858,7 +323,7 @@
             <span class="status-dot"></span>
             <strong>Smart AI BMS v3.4</strong>
           </div>
-          <p>350V Nominal • 16S Lossless Active Balancer • ISO 26262 ASIL-D Compliant</p>
+          <p>350V Nominal • 16S Lossless Active Balancer • Simulasi BMS</p>
         </div>
       </aside>
 
@@ -878,10 +343,10 @@
           <span style="font-size: 8px;">●</span>
           <span id="backend-engine-label">Engine Real-Time Siaga</span>
         </span>
-        <span class="meta-item">⏱️ Uptime: <strong id="stream-uptime">00:00:00</strong></span>
-        <span class="meta-item">⚡ Ticks: <strong id="stream-ticks">0</strong></span>
-        <span class="meta-item">📡 Frekuensi CAN: <strong id="stream-freq">10 Hz</strong></span>
-        <span class="meta-item">📶 Latensi: <strong id="stream-latency" class="text-pastel-mint">~12 ms</strong></span>
+        <span class="meta-item">Durasi <strong id="stream-uptime">00:00:00</strong></span>
+        <span class="meta-item">Sampel <strong id="stream-ticks">0</strong></span>
+        <span class="meta-item">CAN <strong id="stream-freq">10 Hz</strong></span>
+        <span class="meta-item">Latensi <strong id="stream-latency" class="text-pastel-mint">~12 ms</strong></span>
       </div>
 
       <div class="stream-buttons-group">
@@ -891,8 +356,8 @@
           <button class="speed-btn active" data-speed="1000">1.0s</button>
           <button class="speed-btn" data-speed="2000">2.0s</button>
         </div>
-        <button class="btn btn-sm btn-subtle" id="btn-step-tick" title="Maju 1 Tick Simulasi">⏭️ Step</button>
-        <button class="btn btn-sm btn-subtle" id="btn-reset-sim" title="Reset Simulasi">🔄 Reset</button>
+        <button class="btn btn-sm btn-subtle" id="btn-step-tick" title="Maju 1 Tick Simulasi">Langkah</button>
+        <button class="btn btn-sm btn-subtle" id="btn-reset-sim" title="Reset Simulasi">Reset</button>
       </div>
     </div>
   </section>
@@ -900,49 +365,7 @@
   <!-- =========================================================
        CORPORATE HERO SECTION
        ========================================================= -->
-  <section class="corporate-hero">
-    <div class="hero-container">
-      <div class="hero-content">
-        <span class="badge-tag btn-pastel-mint">
-          <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#10b981;"></span>
-          NEXT-GEN ENTERPRISE EV BMS
-        </span>
-        <h1 class="hero-title">Sistem AI BMS Cerdas & Real-Time untuk <span>Kendaraan Listrik</span></h1>
-        <p class="hero-sub">ECOBAT memadukan deep learning multi-output LSTM untuk estimasi SoC/SoH/RUL dan Reinforcement Learning Deep Q-Network (DQN) untuk strategi pengisian daya otonom serta proteksi termal presisi tinggi.</p>
-        
-        <div class="hero-cta-group" style="display:flex; flex-wrap:wrap; gap:10px;">
-          <button class="btn btn-md btn-pastel-cyan btn-pill" onclick="activateNavSection('nav-explainer')">
-            🔋 Animasi Baterai & Panduan AI ➔
-          </button>
-          <button class="btn btn-md btn-pastel-mint btn-pill" onclick="activateNavSection('nav-prototype')">
-            🔌 Sambungkan Prototype Real-Time
-          </button>
-          <button class="btn btn-md btn-subtle btn-pill" onclick="activateNavSection('nav-dashboard')">
-            📊 Live Dashboard Telemetri
-          </button>
-        </div>
-      </div>
-
-      <div class="hero-stats-cards">
-        <div class="stat-card">
-          <span class="stat-num" id="hero-stat-voltage">350.0 V</span>
-          <span class="stat-lbl" id="hero-stat-label">Tegangan Pack Nominal (16S Submodul)</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-num">10,000+</span>
-          <span class="stat-lbl">Estimasi Siklus Life Throughput</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-num">99.8%</span>
-          <span class="stat-lbl">Presisi Validasi Sinyal (EMA Penapis)</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-num">ISO 26262</span>
-          <span class="stat-lbl">Kepatuhan Standar Keselamatan ASIL-D</span>
-        </div>
-      </div>
-    </div>
-  </section>
+  <section class="overview"><div><small id="source-label">SIMULASI</small><h1>Kondisi baterai</h1></div><div><button class="btn btn-subtle" onclick="activateNavSection('nav-prototype')">Hubungkan perangkat</button> <button class="btn btn-pastel-cyan" onclick="activateNavSection('nav-storage')">Riwayat ↗</button></div></section>
 
   <!-- =========================================================
        GLOBAL KPI STRIP (6 SUMMARY CARDS WITH PASTEL ACCENTS)
@@ -1496,7 +919,7 @@
               <h3>📶 WiFi / LAN REST Gateway</h3>
               <span class="badge-tag btn-pastel-lavender">HTTP / SSE</span>
             </div>
-            <p class="proto-conn-desc">Prototipe ESP32 dapat mengirim data JSON melalui jaringan lokal (WiFi) langsung ke endpoint <code>POST /api/prototype/telemetry</code> dan menerima perintah otomatis.</p>
+            <p class="proto-conn-desc">Kirim sampel ke <code>POST /api/telemetry</code>. Data Wi-Fi publik diberi label demo dan tidak terverifikasi. Gunakan USB lokal untuk kontrol.</p>
             
             <div style="display:flex; gap:8px; align-items:center; margin-top:auto;">
               <input type="text" id="input-proto-url" value="http://localhost:8080" style="padding:6px 10px; border-radius:var(--radius-xs); background:var(--bg-card); font-size:0.75rem; border:1px solid var(--border-color); color:var(--text-main); flex:1;" readonly>
@@ -1894,7 +1317,13 @@
     <!-- =========================================================
          SECTION 4: RESEARCH & AUDIT LOGS
          ========================================================= -->
-    <div class="nav-section" id="nav-research">
+    <section class="nav-section" id="nav-storage">
+ <div class="archive"><h2>Riwayat telemetri</h2>
+ <p id="archive-status" role="status">Membuka penyimpanan lokal…</p>
+ <div class="archive-tools"><select id="archive-filter" aria-label="Sumber rekaman"><option value="">Semua sumber</option><option>Simulasi</option><option>Perangkat</option><option>Demo Wi-Fi</option></select><button class="btn btn-subtle" id="archive-refresh">Muat ulang</button><button class="btn btn-pastel-cyan" id="archive-export">Unduh CSV</button><button class="btn btn-subtle" id="archive-clear">Hapus riwayat</button></div>
+ <div class="table-wrap"><table><thead><tr><th>Waktu lokal</th><th>Sumber</th><th>Volt</th><th>Ampere</th><th>Suhu °C</th><th>SoC %</th><th>SoH %</th></tr></thead><tbody id="archive-body"></tbody></table></div>
+ <div class="archive-tools"><button class="btn btn-subtle" id="archive-prev">← Baru</button><span id="archive-page"></span><button class="btn btn-subtle" id="archive-next">Lama →</button></div></div></section>
+ <div class="nav-section" id="nav-research">
       
       <!-- Pipeline 10 Steps -->
       <div class="card-pastel mb-20">
@@ -2013,7 +1442,7 @@ DoD_pen     = max(0, Depth_of_Discharge - 80.0) * 0.00003
                 <li><strong>Max Life Throughput:</strong> 10,000+ Siklus Ekuivalen</li>
                 <li><strong>Kriteria End-of-Life (EOL):</strong> 80.0% State of Health (SoH)</li>
                 <li><strong>Antarmuka Komunikasi:</strong> CAN-Bus 2.0B / MODBUS RS-485 (500 kbps)</li>
-                <li><strong>Fungsional Safety:</strong> ISO 26262 ASIL-D Compliant</li>
+                <li><strong>Fungsional Safety:</strong> Simulasi BMS</li>
               </ul>
             </div>
           </div>
@@ -2060,7 +1489,7 @@ DoD_pen     = max(0, Depth_of_Discharge - 80.0) * 0.00003
         </div>
         <p class="footer-text">Sustainable Power Solutions — Solusi Cerdas AI BMS Enterprise untuk Kendaraan Listrik dan Energy Storage System Modern.</p>
         <div class="footer-badges">
-          <span class="badge-tag btn-pastel-mint">ISO 26262 ASIL-D</span>
+          <span class="badge-tag btn-pastel-mint">Prototipe BMS</span>
           <span class="badge-tag btn-pastel-cyan">CAN-Bus 2.0B</span>
         </div>
       </div>
@@ -2108,11 +1537,8 @@ DoD_pen     = max(0, Depth_of_Discharge - 80.0) * 0.00003
   <!-- =========================================================
        VERCEL AI SDK AGENT COPILOT (FLOATING LAUNCHER & DRAWER)
        ========================================================= -->
-  <button class="ai-copilot-fab" id="ai-copilot-fab" onclick="toggleAiCopilotDrawer()" title="Buka ECOBAT AI Copilot (Vercel AI SDK ToolLoopAgent)">
-    <span class="ai-fab-icon">🤖</span>
-    <span class="ai-fab-text">AI Copilot</span>
-    <span class="ai-fab-badge">AI SDK</span>
-  </button>
+  <button class="ai-copilot-fab" id="ai-copilot-fab" onclick="toggleAiCopilotDrawer()" title="Tanya EcoBot">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11a9 9 0 0 1-12 9l-6 1 1-6a9 9 0 1 1 17-4Z"/><path d="M8 10h8m-8 4h5"/></svg> Tanya EcoBot</button>
 
   <aside class="ai-copilot-drawer" id="ai-copilot-drawer" aria-label="ECOBAT AI Agent Copilot">
     <div class="ai-copilot-header">
@@ -2121,55 +1547,23 @@ DoD_pen     = max(0, Depth_of_Discharge - 80.0) * 0.00003
           <img src="assets/ecobat-mascot.jpg" alt="EcoBot Mascot" style="width:28px; height:28px; object-fit:cover; border-radius:8px;">
         </div>
         <div>
-          <h3>EcoBot AI Copilot</h3>
-          <p id="ai-copilot-engine-badge">Vercel AI SDK v7 • EcoBot Dynamic Agent</p>
+          <h3>EcoBot</h3>
+          <p id="ai-copilot-engine-badge">Gemini · Asisten Ecobat</p>
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:6px;">
         <button class="icon-btn" onclick="clearAiCopilotChat()" title="Bersihkan Percakapan Chat" style="width:30px; height:30px; font-size:11px;">🗑️</button>
-        <button class="icon-btn" onclick="toggleAiCopilotDrawer()" title="Tutup AI Copilot" style="width:30px; height:30px;">✕</button>
+        <button class="icon-btn" onclick="toggleAiCopilotDrawer()" title="Tutup EcoBot" style="width:30px; height:30px;">✕</button>
       </div>
     </div>
 
-    <div class="ai-copilot-quick-prompts">
-      <button class="ai-prompt-chip" onclick="sendAiCopilotPrompt('Jelaskan cara kerja active balancing 16S sel baterai')">
-        ⚡ Active Balancing
-      </button>
-      <button class="ai-prompt-chip" onclick="sendAiCopilotPrompt('Berapa suhu baterai saat ini dan apakah aman?')">
-        🌡️ Berapa Suhu?
-      </button>
-      <button class="ai-prompt-chip" onclick="sendAiCopilotPrompt('Berapa tegangan dan arus pack baterai sekarang?')">
-        ⚡ Tegangan &amp; Arus
-      </button>
-      <button class="ai-prompt-chip" onclick="sendAiCopilotPrompt('Bagaimana kondisi keseimbangan 16-sel baterai?')">
-        ⚖️ Cek Sel 16S
-      </button>
-      <button class="ai-prompt-chip" onclick="sendAiCopilotPrompt('Naikkan kecepatan kipas pendingin ke 85%')">
-        ❄️ Set Kipas 85%
-      </button>
-      <button class="ai-prompt-chip" onclick="sendAiCopilotPrompt('Lakukan audit kesehatan pack 350V dan keseimbangan sel 16S saat ini')">
-        🔍 Audit Lengkap
-      </button>
-      <button class="ai-prompt-chip" onclick="sendAiCopilotPrompt('Hitung proyeksi penghematan ROI untuk armada 100 bus listrik')">
-        💰 Hitung ROI 100 EV
-      </button>
-    </div>
-
-    <div class="ai-copilot-messages" id="ai-copilot-messages">
-      <div class="ai-msg-bubble assistant">
-        <div class="ai-msg-meta">🤖 EcoBot Copilot • Siaga Real-Time</div>
-        <div class="ai-msg-text">
-          Halo! Saya <strong>EcoBot AI Copilot</strong> yang dibangun dengan <strong>Vercel AI SDK</strong>. Saya terhubung langsung ke telemetri aktif baterai 350V dan aktuator hardware Anda.<br><br>
-          Tanyakan parameter apa saja (suhu, tegangan, arus, sel 16S, efisiensi active balancing) atau instruksikan kendali aktuator sistem. Saya akan langsung menjawab secara dinamis dan spesifik!
-        </div>
-      </div>
-    </div>
-
-    <form class="ai-copilot-input-bar" onsubmit="handleAiCopilotSubmit(event)">
+    <div class="ai-copilot-quick-prompts"><button class="ai-prompt-chip" onclick="sendAiCopilotPrompt(this.textContent)">Apa itu Ecobat?</button><button class="ai-prompt-chip" onclick="sendAiCopilotPrompt(this.textContent)">Berapa suhu baterai?</button><button class="ai-prompt-chip" onclick="sendAiCopilotPrompt(this.textContent)">Bagaimana cara membaca SoH?</button><button class="ai-prompt-chip" onclick="sendAiCopilotPrompt(this.textContent)">Cara membuka riwayat data?</button></div>
+<div class="ai-copilot-messages" id="ai-copilot-messages" aria-live="polite"></div>
+<form class="ai-copilot-input-bar" onsubmit="handleAiCopilotSubmit(event)">
       <input
         type="text"
         id="ai-copilot-input"
-        placeholder="Tanya suhu, tegangan, sel 16S, active balancing, atau set kipas..."
+        maxlength="800" aria-label="Pesan untuk EcoBot" placeholder="Tanya tentang Ecobat…"
         autocomplete="off"
         autocorrect="off"
         autocapitalize="off"
@@ -2180,6 +1574,7 @@ DoD_pen     = max(0, Depth_of_Discharge - 80.0) * 0.00003
     </form>
   </aside>
 
-  <script src="app.js?v=3.9.0"></script>
+  <script src="app.js?v=4"></script>
+  <script src="studio.js"></script>
 </body>
 </html>

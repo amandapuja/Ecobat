@@ -7,7 +7,7 @@
  */
 
 // Global in-memory cache for the serverless instance
-let latestTelemetry = {
+const defaults = {
   voltage: 350.2,
   current: -45.1,
   temperature: 29.4,
@@ -22,7 +22,7 @@ let latestTelemetry = {
   updated_at: Date.now()
 };
 
-let latestCommand = {
+const initialCommand = {
   fan_pwm: 35,
   contactor: "CLOSED",
   current_limit: 90,
@@ -30,107 +30,67 @@ let latestCommand = {
   updated_at: Date.now()
 };
 
-export default async function handler(req, res) {
-  // Enable CORS for Arduino, ESP32, and browser fetch
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
-  }
-
-  // GET: Fetch current telemetry and commands
-  if (req.method === 'GET') {
-    return res.status(200).json({
-      ok: true,
-      telemetry: latestTelemetry,
-      command: latestCommand,
-      server_time: Date.now(),
-      endpoints: {
-        post_telemetry: "POST /api/telemetry (Body: { voltage, current, temperature, soc, cells, contactor })",
-        get_telemetry: "GET /api/telemetry"
-      }
-    });
-  }
-
-  // POST: Receive telemetry from Arduino OR command from Dashboard
-  if (req.method === 'POST') {
-    try {
-      const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-
-      // 1. Check if updating telemetry from Arduino / ESP32
-      if (
-        body.voltage !== undefined ||
-        body.current !== undefined ||
-        body.temperature !== undefined ||
-        body.temp !== undefined ||
-        body.soc !== undefined ||
-        body.cells !== undefined
-      ) {
-        latestTelemetry = {
-          ...latestTelemetry,
-          voltage: body.voltage !== undefined ? Number(body.voltage) : latestTelemetry.voltage,
-          current: body.current !== undefined ? Number(body.current) : latestTelemetry.current,
-          temperature: body.temperature !== undefined ? Number(body.temperature) : (body.temp !== undefined ? Number(body.temp) : latestTelemetry.temperature),
-          soc: body.soc !== undefined ? Number(body.soc) : latestTelemetry.soc,
-          soh: body.soh !== undefined ? Number(body.soh) : latestTelemetry.soh,
-          contactor: body.contactor !== undefined ? String(body.contactor) : latestTelemetry.contactor,
-          cooling_fan_pwm: body.fan_pwm !== undefined ? Number(body.fan_pwm) : (body.cooling_fan_pwm !== undefined ? Number(body.cooling_fan_pwm) : latestTelemetry.cooling_fan_pwm),
-          current_limit: body.current_limit !== undefined ? Number(body.current_limit) : latestTelemetry.current_limit,
-          estop: body.estop !== undefined ? Boolean(body.estop) : latestTelemetry.estop,
-          cells: Array.isArray(body.cells) ? body.cells.map(Number) : latestTelemetry.cells,
-          source: body.source || "arduino_rest",
-          updated_at: Date.now()
-        };
-
-        // Return latest actuator command to Arduino in the response
-        return res.status(200).json({
-          ok: true,
-          status: "telemetry_received",
-          updated_at: latestTelemetry.updated_at,
-          command: latestCommand
-        });
-      }
-
-      // 2. Check if updating command from Dashboard (e.g. Set Fan, Contactor, Estop)
-      if (
-        body.fan_pwm !== undefined ||
-        body.cooling_fan_pwm !== undefined ||
-        body.set_contactor !== undefined ||
-        body.contactor !== undefined ||
-        body.current_limit !== undefined ||
-        body.estop !== undefined
-      ) {
-        if (body.fan_pwm !== undefined) latestCommand.fan_pwm = Number(body.fan_pwm);
-        if (body.cooling_fan_pwm !== undefined) latestCommand.fan_pwm = Number(body.cooling_fan_pwm);
-        if (body.contactor !== undefined) latestCommand.contactor = String(body.contactor);
-        if (body.set_contactor !== undefined) latestCommand.contactor = String(body.set_contactor);
-        if (body.current_limit !== undefined) latestCommand.current_limit = Number(body.current_limit);
-        if (body.estop !== undefined) latestCommand.estop = Boolean(body.estop);
-        latestCommand.updated_at = Date.now();
-
-        return res.status(200).json({
-          ok: true,
-          status: "command_updated",
-          command: latestCommand
-        });
-      }
-
-      return res.status(200).json({
-        ok: true,
-        message: "Payload received with no state changes",
-        telemetry: latestTelemetry,
-        command: latestCommand
-      });
-    } catch (err) {
-      return res.status(400).json({
-        ok: false,
-        error: err.message || "Invalid JSON payload"
-      });
-    }
-  }
-
-  return res.status(405).json({ ok: false, error: "Method not allowed" });
+// Cloud telemetry can use a private Redis REST endpoint. Never persist actuator commands.
+let latestTelemetry=defaults, latestCommand=initialCommand;
+const url=process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+const token=process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+const key='ecobat:telemetry:v1';
+async function redis(command){
+ const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(command),signal:AbortSignal.timeout(2500)});
+ if(!r.ok)throw Error('Storage unavailable');
+ const data=await r.json();
+ if(data.error)throw Error('Storage unavailable');
+ return data.result;
 }
-
+const ranges={voltage:[0,5000],current:[-10000,10000],temperature:[-150,500],soc:[0,100],soh:[0,100],cooling_fan_pwm:[0,100],current_limit:[0,10000]};
+function parse(body){
+ if(!body||typeof body!=='object'||Array.isArray(body))return null;
+ const fields={};
+ for(const [raw,v] of Object.entries(body)){
+  const k=raw==='temp'?'temperature':raw==='fan_pwm'?'cooling_fan_pwm':raw==='set_contactor'?'contactor':raw;
+  if(Object.hasOwn(ranges,k)){
+   if(!Number.isFinite(v)||v<ranges[k][0]||v>ranges[k][1])return null;
+  }else if(k==='cells'){
+   if(!Array.isArray(v)||![4,8,16].includes(v.length)||!v.every(x=>Number.isFinite(x)&&x>=0&&x<10))return null;
+  }else if(k==='contactor'){
+   if(!['OPEN','CLOSED'].includes(v))return null;
+  }else if(k==='estop'){
+   if(typeof v!=='boolean')return null;
+  }else if(k==='source'){
+   if(typeof v!=='string'||!/^[-a-zA-Z0-9_. ]{1,48}$/.test(v))return null;
+  }else continue;
+  fields[k]=v;
+ }
+ return fields;
+}
+export default async function handler(req,res){
+ res.setHeader('Cache-Control','private, no-store');
+ const now=Date.now();
+ const secret=process.env.ECOBAT_DEVICE_TOKEN;
+ const authorized=!!secret&&req.headers.authorization==='Bearer '+secret;
+ if(!['GET','POST'].includes(req.method))return res.status(405).end();
+ let data;
+ if(req.method==='POST'){
+  if(secret&&!authorized)return res.status(401).json({ok:false,error:'Device authorization required'});
+  try{data=parse(typeof req.body==='string'?JSON.parse(req.body):req.body)}catch{}
+  if(!data||!Object.keys(data).length)return res.status(400).json({ok:false,error:'Invalid telemetry'});
+ }
+ try{
+  const storage=url&&token?'redis':'memory';
+  const saved=storage==='redis'?JSON.parse(await redis(['GET',key])||'null'):latestTelemetry;
+  const telemetry=saved&&now-saved.updated_at<15000?saved:defaults;
+  const command=now-latestCommand.updated_at<10000?latestCommand:initialCommand;
+  if(!data)return res.status(200).json({ok:true,storage,telemetry,server_time:now,...(authorized?{command}:{})});
+  if(['voltage','temperature','current','soc','soh','cells'].some(k=>k in data)){
+   const next={...telemetry,...data,source:authorized?'verified_wifi':'demo_wifi',updated_at:now};
+   if(storage==='redis')await redis(['SET',key,JSON.stringify(next),'EX',15]);
+   else latestTelemetry=next;
+   return res.status(200).json({ok:true,status:'telemetry_received',updated_at:now,...(authorized?{command}:{})});
+  }
+  if(!authorized)return res.status(401).json({ok:false,error:'Device authorization required'});
+  if('cooling_fan_pwm' in data){data.fan_pwm=data.cooling_fan_pwm;delete data.cooling_fan_pwm}
+  if('source' in data)return res.status(400).json({ok:false});
+  latestCommand={...command,...data,updated_at:now};
+  return res.status(200).json({ok:true,status:'command_updated',command:latestCommand});
+ }catch{return res.status(503).json({ok:false,error:'Storage unavailable'})}
+}
