@@ -25,27 +25,27 @@ function snapshot(input) {
 }
 async function generate(message) {
  const key=process.env.GEMINI_API_KEY;
- let gateway=process.env.AI_GATEWAY_API_KEY;
- if(!key&&!gateway){
-  const {getVercelOidcToken}=await import('@vercel/oidc');
-  gateway=await getVercelOidcToken().catch(()=>null);
- }
- if (!key && !gateway) throw Error('configuration');
  const model=process.env.GEMINI_MODEL || 'gemini-3.5-flash';
- const url=key ? 'https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent' : 'https://ai-gateway.vercel.sh/v1/chat/completions';
+ if(!key){
+  const {generateText,Output,jsonSchema}=await import('ai');
+  const result=await generateText({
+   model:'google/'+model,system:rules,prompt:message,maxRetries:0,maxOutputTokens:1600,
+   abortSignal:AbortSignal.timeout(23000),temperature:0.1,
+   output:Output.object({schema:jsonSchema({type:'object',properties:{allowed:{type:'boolean'},answer:{type:'string'}},required:['allowed','answer'],additionalProperties:false})})
+  });
+  return result.output;
+ }
+ const url='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent';
  const schema={type:'object',properties:{allowed:{type:'boolean'},answer:{type:'string'}},required:['allowed','answer']};
- const body=key ? {
+ const body={
   system_instruction:{parts:[{text:rules}]},contents:[{role:'user',parts:[{text:message}]}],
   generationConfig:{responseMimeType:'application/json',responseSchema:schema,temperature:0.1,maxOutputTokens:1600}
- } : {
-  model:'google/'+model, messages:[{role:'system',content:rules},{role:'user',content:message}],
-  response_format:{type:'json_schema',json_schema:{name:'ecobot',schema}},temperature:0.1,max_tokens:1600
  };
  const r=await fetch(url,{method:'POST',signal:AbortSignal.timeout(23000),
-  headers:{'Content-Type':'application/json',...(key?{'x-goog-api-key':key}:{Authorization:'Bearer '+gateway})},body:JSON.stringify(body)});
+  headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
  if(!r.ok)throw Error('provider '+r.status);
  const result=await r.json();
- const raw=key ? result.candidates?.[0]?.content?.parts?.at(-1)?.text : result.choices?.[0]?.message?.content;
+ const raw=result.candidates?.[0]?.content?.parts?.at(-1)?.text;
  return JSON.parse(raw);
 }
 export default async function handler(req,res){
@@ -62,8 +62,9 @@ export default async function handler(req,res){
   const allowed=reply?.allowed===true && typeof reply.answer==='string' && !!reply.answer.trim();
   return res.status(200).json({allowed,text:allowed?reply.answer.slice(0,2600):refusal,provider:'Gemini'});
  }catch(err){
-  console.warn('EcoBot',/^provider \d+$/.test(err.message)?err.message:'unavailable');
-  const reason=/^provider (400|401|402|403|404|429)$/.test(err.message)?err.message:err.message==='configuration'?'configuration':'unavailable';
-  return res.status(503).json({reason,error:'Gemini belum bisa dihubungi. Silakan coba lagi nanti.'});
+  const reason=['credits','payment','billing','quota','permission','authentication','model','configuration','rate limit','terms','enable','access','forbidden','unauthorized','verification','not supported','invalid','schema'].filter(s=>String(err.message).toLowerCase().includes(s));
+  const code=Number(err.statusCode)||503;
+  console.warn('EcoBot',err.name,code,reason);
+  return res.status(503).json({code,reason,error:'Gemini belum bisa dihubungi. Silakan coba lagi nanti.'});
  }
 }
