@@ -2958,7 +2958,7 @@ function clearAiCopilotChat(){
  pendingChat?.abort();
  previousQuestion='';
  document.getElementById('ai-copilot-messages').replaceChildren();
- appendAiCopilotMessage('assistant','Halo! Saya bisa menjelaskan fitur Ecobat dan membaca data baterai di layar ini. Pertanyaan dan angka telemetri dikirim ke Gemini. Jangan sertakan data pribadi.','EcoBot');
+ appendAiCopilotMessage('assistant','Halo! Saya bisa menjelaskan fitur Ecobat dan membaca data baterai di layar ini. Pertanyaan dan angka telemetri dikirim ke Gemini. Jika tidak tersedia, bantuan lokal hanya menjawab pertanyaan dasar. Jangan sertakan data pribadi.','EcoBot');
 }
 async function sendAiCopilotPrompt(promptText){
  const prompt=String(promptText||'').trim();
@@ -2979,8 +2979,10 @@ async function sendAiCopilotPrompt(promptText){
   const r=await fetch('/api/agent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,source,telemetry,previous:previousQuestion}),signal:controller.signal});
   const result=await r.json();
   if(controller.signal.aborted)return;
-  if(r.ok && result.allowed)previousQuestion=prompt;
-  appendAiCopilotMessage('assistant',formatAgentMarkdown(result.text||result.error||'Jawaban tidak tersedia.'),r.ok?'EcoBot · Gemini':'EcoBot');
+  const local=result.provider==='local';
+  if(r.ok && result.allowed && !local)previousQuestion=prompt;
+  safeSetText('ai-copilot-engine-badge',local?'Bantuan lokal · Gemini tidak tersedia':'Gemini · Asisten Ecobat');
+  appendAiCopilotMessage('assistant',formatAgentMarkdown(result.text||result.error||'Jawaban tidak tersedia.'),local?'Bantuan lokal':result.provider==='Gemini'?'EcoBot · Gemini':'EcoBot');
  }catch{
   if(!controller.signal.aborted||controller.signal.reason==='timeout')appendAiCopilotMessage('assistant','Koneksi terputus. Coba kirim ulang pertanyaan.','EcoBot');
  }finally{

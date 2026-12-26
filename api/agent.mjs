@@ -43,10 +43,29 @@ async function generate(message) {
  };
  const r=await fetch(url,{method:'POST',signal:AbortSignal.timeout(23000),
   headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
- if(!r.ok)throw Error('provider '+r.status);
+ if(!r.ok)throw Object.assign(Error('provider unavailable'),{statusCode:r.status});
  const result=await r.json();
  const raw=result.candidates?.[0]?.content?.parts?.at(-1)?.text;
  return JSON.parse(raw);
+}
+// Offline help is deliberately narrow and identified separately from Gemini.
+function localHelp(prompt,telemetry,source){
+ const question=prompt.toLowerCase().trim().replace(/[?!.]+$/,'');
+ const stats=snapshot(telemetry);
+ const label=source==='device'?'Perangkat':'Simulasi';
+ const answers={
+  'apa itu ecobat':'Ecobat adalah prototipe untuk memantau baterai kendaraan listrik. Buka dasbor untuk melihat tegangan, arus, suhu, dan kondisi sel.',
+  'cara membuka riwayat data':'Buka dasbor lalu pilih Riwayat data. Rekaman disimpan di browser ini. Gunakan filter untuk memilih sumber, lalu Unduh CSV untuk mengekspor data.',
+  'bagaimana cara membaca soh':'SoH menunjukkan perkiraan kesehatan baterai dibandingkan kondisi awal. SoC menunjukkan sisa daya saat ini.',
+  'bagaimana cara membuka dasbor':'Pilih Buka dasbor di bagian atas beranda. Di ponsel, buka menu kiri atas untuk berpindah panel.'
+ };
+ let text=Object.hasOwn(answers,question)?answers[question]:null;
+ const metric=question.match(/^(?:berapa |cek |lihat )?(?:sisa )?(daya|soc|soh|kesehatan|suhu|temperatur|tegangan|arus)(?: (?:baterai|ecobat|saat ini|sekarang|pack|saya))*$/);
+ if(metric){
+  const [field,unit]=({suhu:['temperature','°C'],temperatur:['temperature','°C'],tegangan:['voltage','V'],arus:['current','A'],soh:['soh','%'],kesehatan:['soh','%']})[metric[1]]||['soc','%'];
+  text=Number.isFinite(stats[field])?label+' · '+metric[1]+' = '+Number(stats[field].toFixed(2))+' '+unit+'.':'Data ini belum tersedia di tampilan sekarang. Buka dasbor untuk melihat telemetri.';
+ }
+ return {allowed:!!text,provider:'local',text:text||'Saya hanya membahas Ecobat. Gemini sedang tidak tersedia. Pilih pertanyaan cepat untuk membuka bantuan lokal.'};
 }
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store');
@@ -62,10 +81,9 @@ export default async function handler(req,res){
   const allowed=reply?.allowed===true && typeof reply.answer==='string' && !!reply.answer.trim();
   return res.status(200).json({allowed,text:allowed?reply.answer.slice(0,2600):refusal,provider:'Gemini'});
  }catch(err){
-  const detail=[err.message,err.cause?.message,err.responseBody,err.cause?.responseBody,err.name].join(' ').toLowerCase();
-  const reason=['free','tier','eligible','team','denied','project','dashboard','subscription','setup','disabled','key','account','onboard','block','plan','use','balance','required','auth','support','oidc','token','country','region','limit','credits','payment','billing','quota','permission','authentication','model','configuration','rate limit','terms','enable','access','forbidden','unauthorized','verification','not supported','invalid','schema'].filter(s=>detail.includes(s));
-  const code=Number(err.statusCode)||503;
-  console.warn('EcoBot',err.name,code,reason);
-  return res.status(503).json({code,reason,error:'Gemini belum bisa dihubungi. Silakan coba lagi nanti.'});
+  const diagnostic=[err.message,err.cause?.message,err.responseBody,err.cause?.responseBody].join(' ');
+  const reason=/verification.required/i.test(diagnostic)?'verification_required':'provider_unavailable';
+  console.warn('EcoBot',err.statusCode||503,reason);
+  return res.status(200).json({...localHelp(prompt,telemetry,source),reason});
  }
 }
